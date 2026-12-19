@@ -26,6 +26,7 @@ SESSION_MAX_AGE = timedelta(days=int(os.environ.get("FIREWATCH_SESSION_MAX_DAYS"
 
 MAX_RULES_PER_ORG = 2_000
 MAX_FIXTURES_PER_ORG = 2_000
+MAX_EXERCISES_PER_ORG = 100
 MAX_VERSIONS_PER_RULE = 100
 
 VALID_ROLES = ("admin", "engineer", "viewer")
@@ -128,6 +129,16 @@ def init_db() -> None:
                 action TEXT NOT NULL, target_id TEXT, ip TEXT, detail TEXT
             );
             CREATE INDEX IF NOT EXISTS audit_org ON audit_log(org_id, ts);
+            CREATE TABLE IF NOT EXISTS exercises (
+                id TEXT PRIMARY KEY,
+                org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                source TEXT NOT NULL,
+                technique_count INTEGER NOT NULL,
+                body TEXT NOT NULL,
+                created_by TEXT, created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS exercises_org ON exercises(org_id);
             CREATE TABLE IF NOT EXISTS ai_usage (
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 day TEXT NOT NULL,
@@ -452,6 +463,8 @@ def _fixture_row(row: sqlite3.Row | None) -> dict | None:
         return None
     d = dict(row)
     body = json.loads(_ENC.decrypt(d.pop("body")))
+    if body.get("events"):
+        d["events"] = body["events"]
     d.update({"fields": body["fields"], "context": body.get("context", []),
               "summary": body.get("summary", ""), "also_techniques": [],
               "severity": "", "builtin": False})
@@ -459,9 +472,13 @@ def _fixture_row(row: sqlite3.Row | None) -> dict | None:
 
 
 def create_fixture(org_id: str, user: dict, *, title: str, source: str, category: str,
-                   verdict: str, technique: str, fields: dict, summary: str) -> dict:
+                   verdict: str, technique: str, fields: dict, summary: str,
+                   events: list[dict] | None = None) -> dict:
     fid = "cus-" + uuid.uuid4().hex[:12]
-    body = _ENC.encrypt(json.dumps({"fields": fields, "summary": summary}))
+    payload = {"fields": fields, "summary": summary}
+    if events:
+        payload["events"] = events
+    body = _ENC.encrypt(json.dumps(payload))
     with _conn() as c:
         n = c.execute("SELECT COUNT(*) FROM fixtures WHERE org_id=?", (org_id,)).fetchone()[0]
         if n >= MAX_FIXTURES_PER_ORG:
@@ -563,3 +580,48 @@ def ai_usage_today(user_id: str) -> dict:
             (user_id, _today()),
         ).fetchone()
     return dict(row) if row else {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+
+
+# ── Imported exercises (Siege Tower / Gauntlet / any Navigator layer) ──
+
+def create_exercise(org_id: str, user: dict, *, name: str, source: str, items: list[dict]) -> dict:
+    eid = "exr-" + uuid.uuid4().hex[:12]
+    body = _ENC.encrypt(json.dumps({"items": items}))
+    with _conn() as c:
+        n = c.execute("SELECT COUNT(*) FROM exercises WHERE org_id=?", (org_id,)).fetchone()[0]
+        if n >= MAX_EXERCISES_PER_ORG:
+            raise LimitError(f"Exercise limit reached ({MAX_EXERCISES_PER_ORG}); delete one first")
+        c.execute(
+            """INSERT INTO exercises (id, org_id, name, source, technique_count, body, created_by, created_at)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (eid, org_id, name, source, len(items), body, user["id"], _now()),
+        )
+    return get_exercise(eid, org_id)
+
+
+def _exercise_row(row: sqlite3.Row | None, with_items: bool) -> dict | None:
+    if not row:
+        return None
+    d = dict(row)
+    body = d.pop("body")
+    if with_items:
+        d["items"] = json.loads(_ENC.decrypt(body))["items"]
+    return d
+
+
+def get_exercise(eid: str, org_id: str) -> dict | None:
+    with _conn() as c:
+        return _exercise_row(c.execute("SELECT * FROM exercises WHERE id=? AND org_id=?",
+                                       (eid, org_id)).fetchone(), True)
+
+
+def list_exercises(org_id: str) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute("SELECT * FROM exercises WHERE org_id=? ORDER BY created_at DESC",
+                         (org_id,)).fetchall()
+    return [_exercise_row(r, False) for r in rows]
+
+
+def delete_exercise(eid: str, org_id: str) -> bool:
+    with _conn() as c:
+        return c.execute("DELETE FROM exercises WHERE id=? AND org_id=?", (eid, org_id)).rowcount > 0

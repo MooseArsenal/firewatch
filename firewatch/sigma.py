@@ -97,8 +97,24 @@ class Rule:
     selections: dict[str, Selection]
     condition: str
     _ast: Any = field(default=None, repr=False)
+    name: str = ""
+    # Set on a correlation rule: how its base rules' matches are counted.
+    correlation: "Correlation | None" = None
+    base: dict[str, "Rule"] = field(default_factory=dict)
 
     def summary(self) -> dict:
+        if self.correlation:
+            c = self.correlation
+            return {
+                "title": self.title, "rule_id": self.rule_id, "status": self.status,
+                "level": self.level, "description": self.description, "author": self.author,
+                "tags": self.tags, "techniques": self.techniques, "logsource": {},
+                "falsepositives": self.falsepositives, "condition": self.condition,
+                "selections": sorted(self.base),
+                "correlation": {"type": c.type, "rules": list(c.rules), "group_by": list(c.group_by),
+                                "timespan_seconds": c.timespan, "condition": dict(c.condition),
+                                "field": c.field},
+            }
         return {
             "title": self.title, "rule_id": self.rule_id, "status": self.status,
             "level": self.level, "description": self.description, "author": self.author,
@@ -243,28 +259,27 @@ def _parse_selection(name: str, raw: Any) -> Selection:
     return Selection(name=name, alternatives=alternatives)
 
 
-def parse_rule(text: str) -> Rule:
-    """Parse and validate a Sigma rule. Raises SigmaError with a message meant
-    to be shown to the rule's author."""
-    if not isinstance(text, str) or not text.strip():
-        raise SigmaError("the rule is empty")
-    if len(text.encode("utf-8", "replace")) > MAX_RULE_BYTES:
-        raise SigmaError(f"the rule is too large (max {MAX_RULE_BYTES // 1000} kB)")
-    try:
-        docs = list(yaml.load_all(text, Loader=_NoAliasLoader))  # noqa: S506 - a SafeLoader subclass
-    except yaml.YAMLError as exc:
-        mark = getattr(exc, "problem_mark", None)
-        where = f" (line {mark.line + 1})" if mark is not None else ""
-        raise SigmaError(f"not valid YAML{where}: {getattr(exc, 'problem', None) or 'syntax error'}") from None
-    docs = [d for d in docs if d is not None]
-    if len(docs) != 1:
-        raise SigmaError("a rule must be exactly one YAML document (rule collections are not supported)")
-    doc = docs[0]
-    if not isinstance(doc, dict):
-        raise SigmaError("a rule must be a YAML mapping")
-    if "correlation" in doc or doc.get("action"):
-        raise SigmaError("correlation rules and rule collections are not supported by the FireWatch tester")
+@dataclass
+class Correlation:
+    type: str                       # event_count | value_count | temporal | temporal_ordered
+    rules: tuple[str, ...]          # names of the base rules in the same file
+    group_by: tuple[str, ...]
+    timespan: int                   # seconds
+    condition: dict[str, int]       # gte / gt / lte / lt / eq
+    field: str = ""                 # value_count: the field whose distinct values are counted
 
+
+_CORR_TYPES = ("event_count", "value_count", "temporal", "temporal_ordered")
+_CORR_OPS = ("gte", "gt", "lte", "lt", "eq")
+_TIMESPAN_RE = re.compile(r"^(\d{1,6})([smhd])$")
+_TIMESPAN_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+MAX_TIMESPAN_SECONDS = 30 * 86400
+MAX_BASE_RULES = 6
+MAX_GROUP_BY = 5
+MAX_CORRELATION_COUNT = 100_000
+
+
+def _meta(doc: dict) -> dict:
     title = _str(doc.get("title"), "title", 200, required=True)
     status = _str(doc.get("status"), "status", 30).lower() or "experimental"
     if status not in _STATUSES:
@@ -278,6 +293,147 @@ def parse_rule(text: str) -> Rule:
         m = _TECH_TAG_RE.match(t)
         if m and m.group(1).upper() not in techniques:
             techniques.append(m.group(1).upper())
+    return dict(title=title, rule_id=_str(doc.get("id"), "id", 80), status=status, level=level,
+                description=_str(doc.get("description"), "description", 2000),
+                author=_str(doc.get("author"), "author", 200), tags=tags, techniques=techniques,
+                falsepositives=_str_list(doc.get("falsepositives"), "falsepositives"))
+
+
+def _parse_correlation(doc: dict, base: dict[str, Rule]) -> Rule:
+    meta = _meta(doc)
+    raw = doc.get("correlation")
+    if not isinstance(raw, dict):
+        raise SigmaError("correlation must be a mapping")
+    if "detection" in doc:
+        raise SigmaError("a correlation document cannot also have a detection section")
+    unknown = set(raw) - {"type", "rules", "group-by", "timespan", "condition", "aliases"}
+    if unknown:
+        raise SigmaError(f"unknown correlation key: {sorted(map(str, unknown))[0]}")
+    if raw.get("aliases"):
+        raise SigmaError("correlation aliases are not supported; use the same field name in each rule")
+    ctype = _str(raw.get("type"), "correlation.type", 30, required=True).lower()
+    if ctype not in _CORR_TYPES:
+        raise SigmaError(f"correlation type must be one of: {', '.join(_CORR_TYPES)}")
+    refs = _str_list(raw.get("rules"), "correlation.rules", MAX_BASE_RULES)
+    if not refs:
+        raise SigmaError("correlation.rules must name at least one rule in this file")
+    by_ref: dict[str, str] = {}
+    for name, rule in base.items():
+        by_ref[name] = name
+        if rule.rule_id:
+            by_ref.setdefault(rule.rule_id, name)
+    names: list[str] = []
+    for ref in refs:
+        if ref not in by_ref:
+            raise SigmaError(f"correlation refers to '{ref}', which is not the name or id of a rule in this file")
+        if by_ref[ref] in names:
+            raise SigmaError(f"correlation lists '{ref}' twice")
+        names.append(by_ref[ref])
+    if ctype.startswith("temporal") and len(names) < 2:
+        raise SigmaError("a temporal correlation needs at least two rules")
+    group_by = _str_list(raw.get("group-by"), "correlation.group-by", MAX_GROUP_BY)
+    for g in group_by:
+        if len(g) > 120:
+            raise SigmaError("a group-by field name is too long")
+    m = _TIMESPAN_RE.match(_str(raw.get("timespan"), "correlation.timespan", 12, required=True))
+    if not m:
+        raise SigmaError("timespan must be a number and a unit: s, m, h or d (for example 5m)")
+    timespan = int(m.group(1)) * _TIMESPAN_UNITS[m.group(2)]
+    if not 1 <= timespan <= MAX_TIMESPAN_SECONDS:
+        raise SigmaError("timespan must be between 1 second and 30 days")
+
+    cond_raw = raw.get("condition")
+    condition: dict[str, int] = {}
+    fld = ""
+    if cond_raw is None and ctype.startswith("temporal"):
+        condition = {"gte": len(names)}
+    elif not isinstance(cond_raw, dict):
+        raise SigmaError("correlation.condition must be a mapping such as {gte: 10}")
+    else:
+        for key, value in cond_raw.items():
+            if key == "field":
+                fld = _str(value, "correlation.condition.field", 120, required=True)
+            elif key in _CORR_OPS:
+                if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_CORRELATION_COUNT:
+                    raise SigmaError(f"correlation.condition.{key} must be a whole number")
+                condition[key] = value
+            else:
+                raise SigmaError(f"unknown correlation condition: {key!s} (use gte, gt, lte, lt or eq)")
+        if not condition:
+            raise SigmaError("correlation.condition needs a comparison such as gte: 10")
+    if ctype == "value_count" and not fld:
+        raise SigmaError("a value_count correlation needs condition.field: the field whose distinct values are counted")
+    if ctype != "value_count" and fld:
+        raise SigmaError("condition.field is only used by value_count correlations")
+
+    if not meta["techniques"]:
+        for name in names:
+            for t in base[name].techniques:
+                if t not in meta["techniques"]:
+                    meta["techniques"].append(t)
+    cmp_text = " and ".join(f"{k} {v}" for k, v in condition.items())
+    what = {"event_count": "events", "value_count": f"distinct {fld}",
+            "temporal": "rules", "temporal_ordered": "rules in order"}[ctype]
+    text = (f"{ctype}: {what} {cmp_text}"
+            + (f" by {', '.join(group_by)}" if group_by else "") + f" within {m.group(0)}")
+    return Rule(logsource={}, selections={}, condition=text,
+                correlation=Correlation(type=ctype, rules=tuple(names), group_by=tuple(group_by),
+                                        timespan=timespan, condition=condition, field=fld),
+                base={n: base[n] for n in names}, **meta)
+
+
+def parse_rule(text: str) -> Rule:
+    """Parse and validate a Sigma rule: one detection document, or a
+    correlation document together with the detection rules it counts.
+    Raises SigmaError with a message meant to be shown to the rule's author."""
+    if not isinstance(text, str) or not text.strip():
+        raise SigmaError("the rule is empty")
+    if len(text.encode("utf-8", "replace")) > MAX_RULE_BYTES:
+        raise SigmaError(f"the rule is too large (max {MAX_RULE_BYTES // 1000} kB)")
+    try:
+        docs = list(yaml.load_all(text, Loader=_NoAliasLoader))  # noqa: S506 - a SafeLoader subclass
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        where = f" (line {mark.line + 1})" if mark is not None else ""
+        raise SigmaError(f"not valid YAML{where}: {getattr(exc, 'problem', None) or 'syntax error'}") from None
+    docs = [d for d in docs if d is not None]
+    if not docs:
+        raise SigmaError("the rule is empty")
+    for d in docs:
+        if not isinstance(d, dict):
+            raise SigmaError("a rule must be a YAML mapping")
+        if d.get("action"):
+            raise SigmaError("rule collections (action: global / repeat) are not supported")
+    corr_docs = [d for d in docs if "correlation" in d]
+    if not corr_docs:
+        if len(docs) != 1:
+            raise SigmaError("a file with several documents must include one correlation document "
+                             "(rule collections are not supported)")
+        return _parse_detection_doc(docs[0])
+    if len(corr_docs) > 1:
+        raise SigmaError("only one correlation document per rule is supported")
+    base_docs = [d for d in docs if "correlation" not in d]
+    if not base_docs:
+        raise SigmaError("a correlation needs the detection rules it counts in the same file, "
+                         "separated by a line of three dashes (---)")
+    if len(base_docs) > MAX_BASE_RULES:
+        raise SigmaError(f"a correlation may count at most {MAX_BASE_RULES} rules")
+    base: dict[str, Rule] = {}
+    for d in base_docs:
+        rule = _parse_detection_doc(d)
+        if not rule.name:
+            raise SigmaError(f"rule '{rule.title}' needs a name: so the correlation can refer to it")
+        if rule.name in base:
+            raise SigmaError(f"two rules in this file are named '{rule.name}'")
+        base[rule.name] = rule
+    return _parse_correlation(corr_docs[0], base)
+
+
+def _parse_detection_doc(doc: dict) -> Rule:
+    meta = _meta(doc)
+    rule_name = _str(doc.get("name"), "name", 64)
+    if rule_name and not re.match(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$", rule_name):
+        raise SigmaError("name may use letters, digits, underscores, dots and dashes only")
 
     logsource_raw = doc.get("logsource") or {}
     if not isinstance(logsource_raw, dict):
@@ -289,13 +445,15 @@ def parse_rule(text: str) -> Rule:
     if not isinstance(detection, dict):
         raise SigmaError("detection is required and must be a mapping")
     if "timeframe" in detection:
-        raise SigmaError("timeframe (aggregation over time) is not supported by the FireWatch tester")
+        raise SigmaError("detection.timeframe is the old aggregation syntax; write a correlation "
+                         "document instead (see the README, Rules over several events)")
     condition_raw = detection.get("condition")
     if isinstance(condition_raw, list):
         raise SigmaError("a list of conditions is not supported; write one condition")
     condition = _str(condition_raw, "detection.condition", MAX_CONDITION_LEN, required=True)
     if "|" in condition:
-        raise SigmaError("aggregation conditions (| count, | near ...) are not supported by the FireWatch tester")
+        raise SigmaError("aggregation in the condition (| count, | near ...) is the old syntax; write a "
+                         "correlation document instead (see the README, Rules over several events)")
 
     selections: dict[str, Selection] = {}
     for name, raw in detection.items():
@@ -309,13 +467,7 @@ def parse_rule(text: str) -> Rule:
     if len(selections) > MAX_SELECTIONS:
         raise SigmaError(f"too many selections (max {MAX_SELECTIONS})")
 
-    rule = Rule(
-        title=title, rule_id=_str(doc.get("id"), "id", 80), status=status, level=level,
-        description=_str(doc.get("description"), "description", 2000),
-        author=_str(doc.get("author"), "author", 200), tags=tags, techniques=techniques,
-        logsource=logsource, falsepositives=_str_list(doc.get("falsepositives"), "falsepositives"),
-        selections=selections, condition=condition,
-    )
+    rule = Rule(logsource=logsource, selections=selections, condition=condition, name=rule_name, **meta)
     rule._ast = _parse_condition(condition, set(selections))
     return rule
 
@@ -541,3 +693,74 @@ def evaluate(rule: Rule, event: dict[str, Any]) -> tuple[bool, list[str]]:
 
 def evaluate_many(rule: Rule, events: Iterable[tuple[str, dict[str, Any]]]) -> dict[str, tuple[bool, list[str]]]:
     return {eid: evaluate(rule, ev) for eid, ev in events}
+
+
+# ── several events in time order ─────────────────────────────────
+
+def _cmp_ok(value: int, condition: dict[str, int]) -> bool:
+    ops = {"gte": value.__ge__, "gt": value.__gt__, "lte": value.__le__,
+           "lt": value.__lt__, "eq": value.__eq__}
+    return all(ops[k](v) for k, v in condition.items())
+
+
+def evaluate_sequence(rule: Rule, events: list[tuple[float, dict[str, Any]]]) -> tuple[bool, list[str]]:
+    """Run a rule against a sample made of one or more events, each with a
+    time in seconds. A plain rule fires if it fires on any event. A correlation
+    rule fires if, for some group, some window of `timespan` seconds starting
+    at a matching event satisfies its condition."""
+    if rule.correlation is None:
+        fired, names = False, set()
+        for _, ev in events:
+            f, matched = evaluate(rule, ev)
+            fired = fired or f
+            names.update(matched)
+        return fired, sorted(names)
+
+    corr = rule.correlation
+    hits: list[tuple[float, int, dict[str, Any]]] = []    # (time, index of base rule, event)
+    seen_rules: set[str] = set()
+    for t, ev in events:
+        for i, name in enumerate(corr.rules):
+            if evaluate(rule.base[name], ev)[0]:
+                hits.append((float(t), i, ev))
+                seen_rules.add(name)
+    matched = sorted(seen_rules)
+    groups: dict[tuple, list[tuple[float, int, dict[str, Any]]]] = {}
+    for hit in hits:
+        key = []
+        for g in corr.group_by:
+            found, value = _lookup(hit[2], g)
+            if not found:
+                key = None            # an event without a group-by field belongs to no group
+                break
+            key.append(_text(value).lower())
+        if key is not None:
+            groups.setdefault(tuple(key), []).append(hit)
+
+    for members in groups.values():
+        members.sort(key=lambda h: h[0])
+        for start in range(len(members)):
+            t0 = members[start][0]
+            window = [h for h in members[start:] if h[0] - t0 <= corr.timespan]
+            if corr.type == "event_count":
+                value = len(window)
+            elif corr.type == "value_count":
+                distinct = set()
+                for h in window:
+                    found, v = _lookup(h[2], corr.field)
+                    if found:
+                        distinct.add(_text(v).lower())
+                value = len(distinct)
+            elif corr.type == "temporal":
+                value = len({h[1] for h in window})
+            else:  # temporal_ordered: the rules must appear in the order listed
+                want, value = 0, 0
+                for h in window:
+                    if h[1] == want:
+                        want += 1
+                        value = want
+                        if want == len(corr.rules):
+                            break
+            if _cmp_ok(value, corr.condition):
+                return True, matched
+    return False, matched

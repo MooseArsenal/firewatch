@@ -21,7 +21,8 @@ TACTICS: list[tuple[str, str]] = [
     ("execution", "Execution"),
     ("persistence", "Persistence"),
     ("privilege-escalation", "Privilege Escalation"),
-    ("defense-evasion", "Defense Evasion"),
+    ("stealth", "Stealth"),
+    ("defense-impairment", "Defense Impairment"),
     ("credential-access", "Credential Access"),
     ("discovery", "Discovery"),
     ("lateral-movement", "Lateral Movement"),
@@ -35,10 +36,12 @@ _BY_TACTIC = {
     "resource-development": "T1583 T1586",
     "initial-access": "T1078 T1133 T1189 T1190 T1566",
     "execution": "T1047 T1059 T1203 T1204 T1569 T1609 T1610",
-    "persistence": "T1053 T1098 T1136 T1176 T1505 T1543 T1546 T1547 T1574",
+    "persistence": "T1053 T1098 T1136 T1176 T1505 T1543 T1546 T1547",
     "privilege-escalation": "T1134 T1548 T1611",
-    "defense-evasion": ("T1027 T1036 T1055 T1112 T1140 T1197 T1207 T1218 T1484 T1535 "
-                        "T1553 T1564 T1578 T1684 T1685 T1686"),
+    # ATT&CK replaced Defense Evasion with Stealth (TA0005) and Defense
+    # Impairment (TA0112). Placements checked against attack.mitre.org, Dec 2026.
+    "stealth": "T1027 T1036 T1055 T1140 T1197 T1218 T1535 T1564 T1574 T1684",
+    "defense-impairment": "T1112 T1207 T1484 T1553 T1578 T1685 T1686",
     "credential-access": ("T1003 T1040 T1110 T1111 T1528 T1539 T1552 T1555 T1556 T1558 "
                           "T1606 T1621"),
     "discovery": "T1012 T1018 T1046 T1069 T1087 T1135 T1482 T1613 T1619",

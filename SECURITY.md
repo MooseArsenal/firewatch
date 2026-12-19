@@ -45,6 +45,14 @@ and command lines.
 - Rules are evaluated by FireWatch's own matcher. No rule text is ever
   executed, formatted into a query, or passed to a shell.
 
+**Imported exercises are untrusted input**
+- An imported ATT&CK Navigator layer is parsed, never fetched, rendered as
+  HTML or executed. Only technique ids, a result and a comment are kept.
+- Technique ids must match the ATT&CK pattern; text is stripped of control
+  characters and clipped; the number of techniques and of stored exercises is
+  capped. The file is read in the browser and posted as JSON, so the request
+  body limit applies.
+
 **Web**
 - The UI builds the page from DOM nodes and text; nothing from the server is
   parsed as HTML.

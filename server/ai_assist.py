@@ -407,6 +407,10 @@ def _sample_block(ref: str, fx: dict, role: str | None = None) -> tuple[str, int
         src, n = _scrub(fx["source"], 200)
         redactions += n
         lines.append(f"log source: {src}")
+    n_events = len(fx.get("events") or [])
+    if n_events > 1:
+        span = fx["events"][-1]["t"] - fx["events"][0]["t"]
+        lines.append(f"this sample is {n_events} events over {int(span)} seconds; only the first is shown")
     lines.append("fields:")
     for name, value in list(fx["fields"].items())[:MAX_FIELDS_PER_SAMPLE]:
         val, n = _scrub(value, MAX_FIELD_CHARS)

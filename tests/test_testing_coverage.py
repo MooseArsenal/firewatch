@@ -20,7 +20,7 @@ RULE = parse_rule("title: r\ntags: [attack.t1105]\ndetection:\n  s:\n    A: '1'\
 
 def test_builtin_fixtures_are_well_formed():
     all_ = builtin()
-    assert len(all_) == 105
+    assert len(all_) == 109
     for f in all_.values():
         assert f["verdict"] in ("true_positive", "false_positive", "benign_true_positive")
         assert attack.TECHNIQUE_RE.match(f["technique"])
@@ -39,7 +39,7 @@ def test_starter_rules_parse_run_and_carry_a_technique(path):
     assert rule.techniques and all(t in attack.techniques() for t in rule.techniques)
     assert rule.rule_id and rule.description
     run = run_rule(rule, builtin().values())
-    assert run["tested"] == 105
+    assert run["tested"] == 109
     assert run["counts"]["hit"] + run["counts"]["benign"] + run["counts"]["noise"] >= 1
 
 
@@ -48,7 +48,7 @@ def test_starter_pack_health_is_as_documented():
     for path in SEED_RULES:
         rule = parse_rule(path.read_text(encoding="utf-8"))
         health[path.stem] = run_rule(rule, builtin().values())["health"]
-    assert len(health) == 23
+    assert len(health) == 25
     noisy = sorted(k for k, v in health.items() if v == "noisy")
     assert noisy == ["kerberoast_rc4_tickets", "procdump_full_dump"]
     assert all(v == "verified" for k, v in health.items() if k not in noisy)

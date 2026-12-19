@@ -22,9 +22,9 @@ FireWatch answers the question none of them do: **would we see it?**
   goes *failing* if a later edit breaks it.
 - **Exports** the coverage map as an ATT&CK Navigator layer.
 
-It ships with 105 sample events (the alerts from the Garrison triage drill:
+It ships with 109 sample events (four multi-event samples and the 105 alerts from the Garrison triage drill:
 60 true positives, 24 false positives, 21 benign true positives) and a starter
-pack of 23 rules. Two starter rules are noisy on purpose, so there is something
+pack of 25 rules. Two starter rules are noisy on purpose, so there is something
 to tune on day one.
 
 FireWatch only evaluates rules against stored samples. It does not connect to
@@ -118,10 +118,46 @@ parentheses, `1 of`, `all of`, `them` and name patterns such as `selection_*`.
 Matching is case-insensitive unless `cased` is given. Field names are matched
 case-insensitively.
 
-Not supported, and rejected with a message instead of being ignored:
-aggregations and correlations (`| count()`, `near`, `timeframe`), rule
-collections, and the `base64`, `utf16`, `windash` and numeric-comparison
-modifiers. A backslash is always a literal backslash (there is no `\*` escape).
+Not supported, and rejected with a message instead of being ignored: the old
+aggregation syntax (`| count()`, `near`, `detection.timeframe`), rule
+collections, correlation `aliases`, and the `base64`, `utf16`, `windash` and
+numeric-comparison modifiers. A backslash is always a literal backslash (there is no `\*` escape).
+
+### Rules over several events
+
+Some attacks only show as a pattern: one address failing to log on to many
+accounts, or a run of failures and then a success. Write these as a Sigma
+correlation: the detection rules it counts, then the correlation, in one file
+separated by `---`. Each counted rule needs a `name`.
+
+```yaml
+title: Failed logon
+name: failed_logon
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+---
+title: Password spraying
+tags: [attack.t1110.003]
+correlation:
+  type: value_count
+  rules: [failed_logon]
+  group-by: [IpAddress]
+  timespan: 5m
+  condition:
+    field: TargetUserName
+    gte: 8
+```
+
+Types: `event_count` (matching events), `value_count` (distinct values of
+`condition.field`), `temporal` (every listed rule matched) and
+`temporal_ordered` (in the order listed). Conditions use `gte`, `gt`, `lte`,
+`lt` and `eq`. The window starts at each matching event and runs for
+`timespan`. An event without a `group-by` field is not counted.
+
+A correlation is tested against multi-event samples (below). Against a
+one-event sample it only fires if one event is enough.
 
 ## Sample events
 
@@ -129,6 +165,31 @@ A sample is a flat set of fields, a verdict and an ATT&CK technique. Add your
 own under **Sample events**: paste a JSON object, say whether it was a true
 positive, false positive or benign true positive, and it joins every test run.
 Remove real usernames, hostnames and secrets first.
+
+For a pattern across several events, paste a JSON list of events instead (up
+to 200). Each event needs a time: a timestamp field (`@timestamp`,
+`timestamp`, `UtcTime`, `TimeCreated`, `EventTime`, `TimeGenerated` or `time`,
+in ISO 8601) or `_offset` in seconds. A rule without a correlation fires on a
+multi-event sample if it fires on any of its events. Four multi-event samples
+are built in: a password spray, a misconfigured service account that looks
+like one, password guessing followed by a success, and an authorised audit.
+
+## Exercises: import from Siege Tower and Gauntlet
+
+After a red-team engagement or a tabletop, import what was actually done and
+see it against your coverage. Both products export an ATT&CK Navigator layer:
+
+- **Siege Tower:** open the engagement and use **ATT&CK layer**.
+- **Gauntlet:** download the session's ATT&CK layer.
+
+Under **Exercises**, choose the file. FireWatch lists each technique with its
+result in the exercise (succeeded, blocked, not detected, and so on) beside
+your coverage of it, and sorts the list: first the techniques that got through
+or went unseen and have no verified rule. A layer from any other tool imports
+as a plain list of techniques.
+
+Only technique IDs, results and comments are kept. An import does not create
+rules or samples.
 
 The built-in samples are analyst-facing alert summaries, so their field names
 vary by source (Sysmon names, EDR names, CloudTrail names). Rules for your own
@@ -162,7 +223,10 @@ python -m pytest -q
   still appear, under "Other".
 - One SQLite file and an in-process rate limiter: sized for a team, one
   server process.
-- No SIEM export and no import from Siege Tower or Gauntlet yet.
+- No SIEM export. Imports from Siege Tower and Gauntlet carry techniques and
+  results, not log events, so they show what to cover but cannot prove a rule.
+- Correlations are evaluated over the events in one sample. There is no
+  streaming, and a sample holds at most 200 events.
 - The AI assistant has been tested against a stand-in for the Claude API, not
   yet against the live service. Treat its first real drafts with extra care.
 

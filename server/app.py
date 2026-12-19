@@ -32,7 +32,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from firewatch import __version__, attack, coverage, fixtures as fx_mod
+from firewatch import __version__, attack, coverage, exercises as ex_mod, fixtures as fx_mod
 from firewatch.sigma import MAX_RULE_BYTES, SigmaError, parse_rule
 from firewatch.testing import run_rule, summarize
 
@@ -232,7 +232,9 @@ class FixtureIn(BaseModel):
     verdict: Literal["true_positive", "false_positive", "benign_true_positive"]
     technique: str = Field(default="", max_length=12)
     summary: str = Field(default="", max_length=2000)
-    fields: dict
+    fields: dict | None = None
+    # A multi-event sample: a list of flat events in place of `fields`.
+    events: list | None = None
 
 
 # ── Health & auth ────────────────────────────────────────────────
@@ -345,7 +347,9 @@ def bootstrap(user: dict = Depends(auth.current_user)):
 
 
 def _fixture_brief(f: dict) -> dict:
-    return {k: f[k] for k in ("id", "title", "source", "category", "verdict", "technique", "builtin")}
+    out = {k: f[k] for k in ("id", "title", "source", "category", "verdict", "technique", "builtin")}
+    out["events"] = len(f.get("events") or []) or 1
+    return out
 
 
 @app.get("/api/fixtures")
@@ -358,20 +362,26 @@ def get_fixture(fid: str, user: dict = Depends(auth.current_user)):
     f = fx_mod.builtin().get(fid) or db.get_fixture(fid, user["org_id"])
     if not f:
         raise HTTPException(status_code=404, detail="Sample event not found")
-    return {k: f[k] for k in ("id", "title", "source", "category", "verdict", "technique",
-                              "also_techniques", "severity", "fields", "context", "summary",
-                              "builtin")}
+    out = {k: f[k] for k in ("id", "title", "source", "category", "verdict", "technique",
+                             "also_techniques", "severity", "fields", "context", "summary",
+                             "builtin")}
+    if f.get("events"):
+        out["events"] = f["events"]
+    return out
 
 
 @app.post("/api/fixtures", status_code=201)
 def create_fixture(body: FixtureIn, request: Request, user: dict = Depends(require_engineer)):
     try:
-        fields = fx_mod.clean_fields(body.fields)
+        if (body.fields is None) == (body.events is None):
+            raise fx_mod.FixtureError("give either fields (one event) or events (a list), not both")
+        events = fx_mod.clean_events(body.events) if body.events is not None else None
+        fields = events[0]["fields"] if events else fx_mod.clean_fields(body.fields)
         technique = fx_mod.check_technique(body.technique)
         f = db.create_fixture(user["org_id"], user, title=body.title.strip(),
                               source=body.source.strip(), category=body.category,
                               verdict=body.verdict, technique=technique, fields=fields,
-                              summary=body.summary.strip())
+                              summary=body.summary.strip(), events=events)
     except fx_mod.FixtureError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except db.LimitError as exc:
@@ -553,6 +563,58 @@ def get_coverage(user: dict = Depends(auth.current_user)):
 @app.get("/api/coverage/navigator")
 def get_navigator_layer(user: dict = Depends(auth.current_user)):
     return coverage.navigator_layer(_coverage(user["org_id"]))
+
+
+# ── Imported exercises ───────────────────────────────────────────
+#
+# An ATT&CK Navigator layer exported from Siege Tower or Gauntlet (or anywhere
+# else), stored as a list of techniques and set against the coverage map. The
+# layer is parsed, never fetched or executed; see firewatch/exercises.py.
+
+class ExerciseIn(BaseModel):
+    name: str = Field(default="", max_length=200)
+    layer: dict
+
+
+def _exercise_brief(e: dict) -> dict:
+    return {k: e[k] for k in ("id", "name", "source", "technique_count", "created_at")}
+
+
+@app.get("/api/exercises")
+def list_exercises(user: dict = Depends(auth.current_user)):
+    return [_exercise_brief(e) for e in db.list_exercises(user["org_id"])]
+
+
+@app.post("/api/exercises", status_code=201)
+def create_exercise(body: ExerciseIn, request: Request, user: dict = Depends(require_engineer)):
+    try:
+        parsed = ex_mod.parse_layer(body.layer)
+        name = ex_mod._clean(body.name, ex_mod.MAX_NAME) or parsed["name"] or "Imported exercise"
+        e = db.create_exercise(user["org_id"], user, name=name, source=parsed["source"],
+                               items=parsed["items"])
+    except ex_mod.ExerciseError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except db.LimitError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    db.audit("exercise_import", actor_id=user["id"], org_id=user["org_id"], target_id=e["id"],
+             ip=_ip(request), detail=f"source={e['source']} techniques={e['technique_count']}")
+    return _exercise_brief(e)
+
+
+@app.get("/api/exercises/{eid}")
+def get_exercise(eid: str, user: dict = Depends(auth.current_user)):
+    e = db.get_exercise(eid, user["org_id"])
+    if not e:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    return {**_exercise_brief(e), **ex_mod.compare(e["items"], _coverage(user["org_id"]))}
+
+
+@app.delete("/api/exercises/{eid}", status_code=204)
+def delete_exercise(eid: str, request: Request, user: dict = Depends(require_engineer)):
+    if not db.delete_exercise(eid, user["org_id"]):
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    db.audit("exercise_delete", actor_id=user["id"], org_id=user["org_id"], target_id=eid,
+             ip=_ip(request))
 
 
 # ── AI assist (opt-in drafting; see server/ai_assist.py) ─────────
