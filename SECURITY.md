@@ -2,9 +2,9 @@
 
 ## Reporting a problem
 
-Please report vulnerabilities privately to the repository owners (GitHub's "Report a
-vulnerability" button on this repository (Security tab), not in a public
-issue. Include what you did, what happened and what you expected.
+Please report vulnerabilities privately to the repository owners (GitHub's
+"Report a vulnerability" button on the Security tab, where enabled), not in a
+public issue. Include what you did, what happened and what you expected.
 
 ## What FireWatch holds
 
