@@ -1,0 +1,21 @@
+title: RC4 service ticket requested for a user-account SPN
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a13
+status: experimental
+description: A 4769 service ticket with RC4 encryption (0x17) for a service that is not a computer account. Kerberoasting asks for these; so do old applications, so this needs a per-environment filter.
+author: FireWatch starter pack
+tags:
+  - attack.credential_access
+  - attack.t1558.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    TicketEncryptionType|startswith: '0x17'
+    ServiceName|exists: true
+  filter_computer_account:
+    ServiceName|endswith: '$'
+  condition: selection and not filter_computer_account
+falsepositives:
+  - Legacy applications that only support RC4
+level: medium

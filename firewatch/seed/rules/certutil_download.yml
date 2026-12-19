@@ -1,0 +1,19 @@
+title: Certutil used to download a file
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a08
+status: test
+description: certutil with -urlcache fetches a file from a URL, a common way to bring tools onto a host with a signed Windows binary.
+author: FireWatch starter pack
+tags:
+  - attack.command_and_control
+  - attack.t1105
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\certutil.exe'
+    CommandLine|contains|all:
+      - 'urlcache'
+      - 'http'
+  condition: selection
+level: high

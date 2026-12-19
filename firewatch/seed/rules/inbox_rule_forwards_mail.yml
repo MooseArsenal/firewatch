@@ -1,0 +1,23 @@
+title: Inbox rule forwards or redirects mail
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a16
+status: test
+description: A new inbox rule forwards or redirects messages, a staple of business email compromise.
+author: FireWatch starter pack
+tags:
+  - attack.collection
+  - attack.t1114.003
+logsource:
+  category: mail_audit
+detection:
+  selection:
+    operation:
+      - 'New-InboxRule'
+      - 'Set-InboxRule'
+    actions|contains:
+      - 'ForwardTo'
+      - 'RedirectTo'
+      - 'ForwardAsAttachmentTo'
+  condition: selection
+falsepositives:
+  - Users forwarding to their own delegate or shared mailbox
+level: high

@@ -1,0 +1,26 @@
+title: Office application spawns PowerShell
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a01
+status: test
+description: A Word, Excel, PowerPoint or Outlook process starts PowerShell. Macros and exploit documents do this; people almost never do.
+author: FireWatch starter pack
+tags:
+  - attack.execution
+  - attack.t1059.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  parent:
+    ParentImage|endswith:
+      - '\WINWORD.EXE'
+      - '\EXCEL.EXE'
+      - '\POWERPNT.EXE'
+      - '\OUTLOOK.EXE'
+  child:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  condition: parent and child
+falsepositives:
+  - Office add-ins that shell out to PowerShell (rare; allowlist by ParentCommandLine)
+level: high

@@ -1,0 +1,19 @@
+title: ProcDump full memory dump
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a06
+status: experimental
+description: ProcDump run with -ma. Shipped as written in the field so you can see a noisy rule; it fires on any full dump, not only LSASS. Tune it to require an LSASS target.
+author: FireWatch starter pack
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    process|contains: 'procdump'
+    command_line|contains: '-ma'
+  condition: selection
+falsepositives:
+  - Any troubleshooting dump of a non-LSASS process
+level: high

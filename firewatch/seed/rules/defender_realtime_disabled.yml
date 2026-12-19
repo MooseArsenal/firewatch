@@ -1,0 +1,18 @@
+title: Defender real-time protection disabled
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a23
+status: test
+description: Microsoft Defender event 5001, real-time protection was turned off.
+author: FireWatch starter pack
+tags:
+  - attack.defense_evasion
+  - attack.t1685
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID|startswith: '5001'
+  condition: selection
+falsepositives:
+  - Another antivirus product taking over
+level: high

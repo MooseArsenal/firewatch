@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "firewatch"
+version = "0.1.0"
+description = "Detection-as-code workbench: write Sigma rules, test them against sample events, and see ATT&CK coverage."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "MooseArsenal / FireWatch" }]
+keywords = ["detection-engineering", "sigma", "mitre-attack", "soc", "blue-team"]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.29",
+    "pyyaml>=6.0.2",
+    "regex>=2024.11.6",
+    "cryptography>=44.0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[project.scripts]
+firewatch-server = "server.__main__:main"
+
+[tool.setuptools]
+packages = ["firewatch", "server"]
+
+[tool.setuptools.package-data]
+firewatch = ["seed/*.json", "seed/rules/*.yml"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning"]

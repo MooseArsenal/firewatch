@@ -1,0 +1,30 @@
+title: LSASS memory opened by a process outside system paths
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a02
+status: test
+description: A process outside Windows and Program Files opens LSASS with read access, the access needed to dump credentials.
+author: FireWatch starter pack
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess:
+      - '0x1010'
+      - '0x1410'
+      - '0x1438'
+      - '0x143a'
+      - '0x1fffff'
+  filter_system:
+    SourceImage|startswith:
+      - 'C:\Windows\System32\'
+      - 'C:\Program Files\'
+      - 'C:\Program Files (x86)\'
+      - 'C:\ProgramData\Microsoft\Windows Defender\'
+  condition: selection and not filter_system
+falsepositives:
+  - Security or backup agents installed outside Program Files
+level: critical

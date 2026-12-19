@@ -1,0 +1,17 @@
+title: tscon run as SYSTEM
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a21
+status: test
+description: tscon.exe running as SYSTEM attaches to another user's RDP session without their password.
+author: FireWatch starter pack
+tags:
+  - attack.lateral_movement
+  - attack.t1563.002
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\tscon.exe'
+    User|contains: 'SYSTEM'
+  condition: selection
+level: high

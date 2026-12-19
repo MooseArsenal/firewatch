@@ -1,0 +1,20 @@
+title: CloudTrail logging stopped or trail deleted
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a14
+status: test
+description: StopLogging, DeleteTrail or UpdateTrail on CloudTrail removes the record of what happens next in the account.
+author: FireWatch starter pack
+tags:
+  - attack.defense_evasion
+  - attack.t1685.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource|contains: 'cloudtrail'
+    eventName:
+      - 'StopLogging'
+      - 'DeleteTrail'
+      - 'UpdateTrail'
+  condition: selection
+level: high

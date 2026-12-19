@@ -1,0 +1,34 @@
+title: Volume shadow copies deleted
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a03
+status: test
+description: vssadmin or wmic deletes shadow copies, the usual step before ransomware encrypts.
+author: FireWatch starter pack
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  sel_sysmon_vssadmin:
+    CommandLine|contains|all:
+      - 'vssadmin'
+      - 'delete'
+      - 'shadows'
+  sel_edr_vssadmin:
+    command_line|contains|all:
+      - 'vssadmin'
+      - 'delete'
+      - 'shadows'
+  sel_sysmon_wmic:
+    CommandLine|contains|all:
+      - 'shadowcopy'
+      - 'delete'
+  sel_edr_wmic:
+    command_line|contains|all:
+      - 'shadowcopy'
+      - 'delete'
+  condition: 1 of sel_*
+falsepositives:
+  - Backup software that manages its own snapshots (check the change calendar)
+level: critical

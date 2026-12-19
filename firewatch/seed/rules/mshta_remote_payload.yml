@@ -1,0 +1,17 @@
+title: Mshta runs a remote payload
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a10
+status: test
+description: mshta.exe is given an http(s) URL, as in paste-and-run ("ClickFix") lures.
+author: FireWatch starter pack
+tags:
+  - attack.defense_evasion
+  - attack.t1218.005
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\mshta.exe'
+    CommandLine|re: 'https?://'
+  condition: selection
+level: high

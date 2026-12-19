@@ -1,0 +1,22 @@
+title: Path traversal in an HTTP request
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a19
+status: test
+description: A request line contains a dot-dot-slash sequence, plain or URL-encoded.
+author: FireWatch starter pack
+tags:
+  - attack.initial_access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    http_request|contains:
+      - '../'
+      - '.%2e/'
+      - '%2e%2e/'
+      - '%2e%2e%2f'
+      - '..%2f'
+  condition: selection
+falsepositives:
+  - Scanners you run yourself
+level: medium

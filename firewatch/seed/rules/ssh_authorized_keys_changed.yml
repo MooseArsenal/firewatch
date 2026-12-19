@@ -1,0 +1,18 @@
+title: SSH authorized_keys created or changed
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a18
+status: test
+description: A write to an authorized_keys file. Adding a key gives password-free access that survives a password reset.
+author: FireWatch starter pack
+tags:
+  - attack.persistence
+  - attack.t1098.004
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    path|contains: '/.ssh/authorized_keys'
+  condition: selection
+falsepositives:
+  - Configuration management deploying keys
+level: medium

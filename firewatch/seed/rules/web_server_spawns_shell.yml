@@ -1,0 +1,30 @@
+title: Web server process spawns a shell
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a11
+status: test
+description: A web or application server worker starts a command shell, the classic sign of a web shell or command injection.
+author: FireWatch starter pack
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  category: process_creation
+detection:
+  parent:
+    parent|contains:
+      - 'php-fpm'
+      - 'nginx'
+      - 'apache2'
+      - 'httpd'
+      - 'w3wp.exe'
+      - 'tomcat'
+  shell:
+    process|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '\cmd.exe'
+      - '\powershell.exe'
+  condition: parent and shell
+falsepositives:
+  - Applications that legitimately shell out (image conversion, PDF tools)
+level: high

@@ -1,0 +1,19 @@
+title: Cron entry downloads and runs a script
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a17
+status: test
+description: A crontab change adds an entry that fetches something with curl or wget.
+author: FireWatch starter pack
+tags:
+  - attack.persistence
+  - attack.t1053.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    path|startswith:
+      - '/var/spool/cron'
+      - '/etc/cron'
+    new_entry|re: '(curl|wget)\s'
+  condition: selection
+level: high

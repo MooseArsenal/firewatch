@@ -1,0 +1,20 @@
+title: Directory replication requested by a non-computer account
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a20
+status: test
+description: A 4662 with the DS-Replication-Get-Changes right from an account that is not a domain controller's computer account (DCSync).
+author: FireWatch starter pack
+tags:
+  - attack.credential_access
+  - attack.t1003.006
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    Properties|contains: '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
+  filter_dc:
+    SubjectUserName|endswith: '$'
+  condition: selection and not filter_dc
+falsepositives:
+  - Directory sync service accounts (Entra Connect MSOL_ accounts)
+level: critical

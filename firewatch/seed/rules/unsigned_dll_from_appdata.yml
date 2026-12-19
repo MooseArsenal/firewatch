@@ -1,0 +1,19 @@
+title: Unsigned DLL loaded from a user profile
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a22
+status: test
+description: An unsigned library is loaded from under AppData, as in DLL side-loading beside a signed program.
+author: FireWatch starter pack
+tags:
+  - attack.persistence
+  - attack.t1574.001
+logsource:
+  category: image_load
+  product: windows
+detection:
+  selection:
+    ImageLoaded|contains: '\AppData\'
+    Signed: 'false'
+  condition: selection
+falsepositives:
+  - Unsigned per-user software (common with small vendors)
+level: medium

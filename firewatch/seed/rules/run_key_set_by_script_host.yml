@@ -1,0 +1,21 @@
+title: Registry Run key set by a script host
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a07
+status: test
+description: wscript, cscript, mshta or PowerShell writes a value under a Run key, so something starts at every logon.
+author: FireWatch starter pack
+tags:
+  - attack.persistence
+  - attack.t1547.001
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|contains: '\CurrentVersion\Run'
+    Image|endswith:
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+      - '\powershell.exe'
+  condition: selection
+level: high

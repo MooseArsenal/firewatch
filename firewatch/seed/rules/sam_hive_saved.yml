@@ -1,0 +1,19 @@
+title: SAM registry hive saved to disk
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a12
+status: test
+description: reg.exe saves HKLM\SAM, which with SYSTEM lets an attacker extract local password hashes offline.
+author: FireWatch starter pack
+tags:
+  - attack.credential_access
+  - attack.t1003.002
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\reg.exe'
+    CommandLine|contains|all:
+      - 'save'
+      - 'hklm\sam'
+  condition: selection
+level: critical

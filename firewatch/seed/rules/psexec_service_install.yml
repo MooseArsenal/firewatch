@@ -1,0 +1,19 @@
+title: PsExec service installed
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a05
+status: test
+description: The PSEXESVC service is installed (7045). Admins use PsExec and so do attackers moving laterally, so expect this to need context.
+author: FireWatch starter pack
+tags:
+  - attack.execution
+  - attack.lateral_movement
+  - attack.t1569.002
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    ServiceName: 'PSEXESVC'
+  condition: selection
+falsepositives:
+  - Administrators using PsExec under an approved change
+level: medium

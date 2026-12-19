@@ -1,0 +1,18 @@
+title: Windows Security log cleared
+id: 6b1f0a52-3f0b-4c1e-9c41-0d2a7f5e1a09
+status: test
+description: Event 1102, the audit log was cleared.
+author: FireWatch starter pack
+tags:
+  - attack.defense_evasion
+  - attack.t1685.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID|startswith: '1102'
+  condition: selection
+falsepositives:
+  - Lab or image-build machines
+level: high
