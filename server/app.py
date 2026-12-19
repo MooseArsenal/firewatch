@@ -13,6 +13,8 @@ Security posture (see server/security.py, server/db.py, server/auth.py):
   * rules are untrusted input: safe YAML, bounded sizes, time-limited regexes
     and a time budget per test run (see firewatch/sigma.py);
   * rate limiting, security headers + strict CSP, and audit logging;
+  * AI assist is off unless configured and switched on by an admin, has no
+    tools, and its drafts are parsed, tested and never saved (server/ai_assist.py);
   * rule and sample-event content encrypted at rest when a key is configured.
 """
 from __future__ import annotations
@@ -34,7 +36,7 @@ from firewatch import __version__, attack, coverage, fixtures as fx_mod
 from firewatch.sigma import MAX_RULE_BYTES, SigmaError, parse_rule
 from firewatch.testing import run_rule, summarize
 
-from . import auth, db
+from . import ai_assist, auth, db
 from .security import (
     MIN_PASSWORD_LENGTH,
     BodySizeLimitMiddleware,
@@ -551,6 +553,126 @@ def get_coverage(user: dict = Depends(auth.current_user)):
 @app.get("/api/coverage/navigator")
 def get_navigator_layer(user: dict = Depends(auth.current_user)):
     return coverage.navigator_layer(_coverage(user["org_id"]))
+
+
+# ── AI assist (opt-in drafting; see server/ai_assist.py) ─────────
+#
+# Every drafting route: authenticated, engineer role, refused unless AI assist
+# is configured for the install AND switched on for the caller's org by an
+# admin, rate-limited per user, and counted against a per-user daily quota.
+# Each call is audited with feature and token counts only. Nothing a route
+# returns is saved: the engineer loads a draft into the editor and saves it
+# through the ordinary validated route above.
+
+_ai_limiter = RateLimiter(
+    limit=max(1, min(60, int(os.environ.get("FIREWATCH_AI_RATE_PER_MIN", "6") or 6))),
+    window_seconds=60,
+)
+
+
+class AiToggleIn(BaseModel):
+    enabled: bool
+
+
+class AiDraftIn(BaseModel):
+    technique: str = Field(min_length=5, max_length=9, pattern=r"^[Tt]\d{4}(\.\d{3})?$")
+    hint: str = Field(default="", max_length=ai_assist.MAX_HINT_CHARS)
+
+
+class AiTuneIn(RuleBodyIn):
+    rule_id: str | None = Field(default=None, max_length=64)
+
+
+def _ai_gate(user: dict) -> None:
+    """Both switches. Spends nothing."""
+    if not ai_assist.globally_enabled():
+        raise HTTPException(status_code=503, detail=ai_assist.NOT_CONFIGURED)
+    if not db.org_ai_enabled(user["org_id"]):
+        raise HTTPException(status_code=403,
+                            detail="AI assist is switched off for this organization")
+
+
+def _ai_run(request: Request, user: dict, feature: str, target_id: str | None, fn):
+    """Rate-limit, take quota, run one AI feature, audit it (no content)."""
+    if not _ai_limiter.check(f"ai:{user['id']}"):
+        raise HTTPException(status_code=429, detail="AI assist rate limit exceeded; wait a minute")
+    if not db.ai_quota_take(user["id"], ai_assist.daily_quota()):
+        raise HTTPException(status_code=429, detail="Daily AI assist quota reached")
+    status, usage = "ok", {"input_tokens": 0, "output_tokens": 0}
+    try:
+        payload, usage = fn()
+        if not payload.get("valid"):
+            status = "invalid_draft"
+        return payload
+    except ai_assist.AIError as exc:
+        status, usage = exc.kind, exc.usage
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+    except Exception as exc:
+        status = "error"
+        log.error("AI %s failed: %s", feature, type(exc).__name__)
+        raise HTTPException(status_code=502, detail="AI assist failed. Try again later.")
+    finally:
+        db.ai_usage_add_tokens(user["id"], usage["input_tokens"], usage["output_tokens"])
+        db.audit("ai_call", actor_id=user["id"], org_id=user["org_id"], target_id=target_id,
+                 ip=_ip(request),
+                 detail=(f"feature={feature} model={ai_assist.model_name()} status={status} "
+                         f"input_tokens={usage['input_tokens']} "
+                         f"output_tokens={usage['output_tokens']}"))
+
+
+@app.get("/api/ai/status")
+def ai_status(user: dict = Depends(auth.current_user)):
+    """Whether AI assist is available, for the UI to show or hide its controls."""
+    configured = ai_assist.globally_enabled()
+    out = {"configured": configured, "org_enabled": db.org_ai_enabled(user["org_id"]),
+           "notices": ai_assist.NOTICES}
+    if configured:
+        out["model"] = ai_assist.model_name()
+        out["quota"] = {"limit": ai_assist.daily_quota(),
+                        "used": db.ai_usage_today(user["id"])["calls"]}
+    return out
+
+
+@app.put("/api/ai/org")
+def ai_set_org(body: AiToggleIn, request: Request, user: dict = Depends(require_admin)):
+    """Switch AI assist on or off for the organization. Turning it on means
+    sample events may be sent to Anthropic, so it is an admin decision."""
+    if body.enabled and not ai_assist.globally_enabled():
+        raise HTTPException(status_code=503, detail=ai_assist.NOT_CONFIGURED)
+    db.set_org_ai_enabled(user["org_id"], body.enabled)
+    db.audit("ai_org_enable" if body.enabled else "ai_org_disable", actor_id=user["id"],
+             org_id=user["org_id"], ip=_ip(request))
+    return {"org_enabled": body.enabled}
+
+
+@app.post("/api/ai/draft-rule")
+def ai_draft_rule(body: AiDraftIn, request: Request, user: dict = Depends(require_engineer)):
+    _ai_gate(user)
+    technique = body.technique.upper()
+    samples = _all_fixtures(user["org_id"])
+    return _ai_run(request, user, "draft_rule", technique,
+                   lambda: ai_assist.draft_rule(technique, body.hint, samples))
+
+
+@app.post("/api/ai/tune-rule")
+def ai_tune_rule(body: AiTuneIn, request: Request, user: dict = Depends(require_engineer)):
+    _ai_gate(user)
+    pins: dict[str, str] = {}
+    if body.rule_id:
+        if not db.get_rule(body.rule_id, user["org_id"]):
+            raise HTTPException(status_code=404, detail="Rule not found")
+        pins = db.get_pins(body.rule_id, user["org_id"])
+    # Parse and test first: a rule that is already clean costs nothing.
+    _take_test_slot(user)
+    rule = _parse_or_422(body.body)
+    samples = _all_fixtures(user["org_id"])
+    before = _run_or_422(rule, user["org_id"], pins)
+    targets = ai_assist.tuning_targets(before)
+    if not (targets["noise"] or targets["miss"] or targets["pins"]):
+        return {"called": False, "valid": False,
+                "message": "Nothing to tune: the rule has no noise, no misses and no broken expectations."}
+    return _ai_run(request, user, "tune_rule", body.rule_id,
+                   lambda: ai_assist.tune_rule(body.body, before, samples, pins))
 
 
 # ── Web UI ───────────────────────────────────────────────────────
