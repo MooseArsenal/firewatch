@@ -23,7 +23,7 @@ def build(rules: Iterable[dict], fixtures: Iterable[dict]) -> dict:
     samples: dict[str, int] = {}
     for fx in fixtures:
         if fx["verdict"] == "true_positive":
-            for tid in {fx["technique"], *fx.get("also_techniques", [])} - {""}:
+            for tid in {attack.current_id(t) for t in (fx["technique"], *fx.get("also_techniques", [])) if t}:
                 samples[tid] = samples.get(tid, 0) + 1
 
     cells: dict[str, dict] = {}
@@ -35,8 +35,9 @@ def build(rules: Iterable[dict], fixtures: Iterable[dict]) -> dict:
             continue
         health = rule.get("health") or "unproven"
         for tid in rule.get("techniques") or []:
+            tid = attack.current_id(tid)  # a rule tagged with an id ATT&CK has replaced
             cell = cells.get(tid)
-            if cell is None:  # a technique outside the bundled list
+            if cell is None:  # a technique outside the list
                 cell = cells[tid] = {"id": tid, "name": "", "tactic": attack.tactic_for(tid),
                                      "state": "none", "rules": [], "samples": samples.get(tid, 0)}
             cell["rules"].append({"id": rule["id"], "title": rule["title"], "health": health})
@@ -47,9 +48,9 @@ def build(rules: Iterable[dict], fixtures: Iterable[dict]) -> dict:
     for cell in cells.values():
         totals[cell["state"]] += 1
 
-    tactic_names = dict(attack.TACTICS)
+    tactic_names = dict(attack.tactics())
     tactics = []
-    for key in [k for k, _ in attack.TACTICS] + ["other"]:
+    for key in [k for k, _ in attack.tactics()] + ["other"]:
         members = sorted((c for c in cells.values() if c["tactic"] == key), key=lambda c: c["id"])
         if members:
             tactics.append({"id": key, "name": tactic_names.get(key, "Other"), "techniques": members})
@@ -81,12 +82,15 @@ def navigator_layer(coverage: dict, name: str = "FireWatch detection coverage") 
             techs.append({
                 "techniqueID": c["id"], "color": _NAV_COLOR[c["state"]],
                 "comment": f"{c['state']}: " + "; ".join(r["title"] for r in c["rules"])[:400],
+                "metadata": [{"name": "result", "value": c["state"]}],
                 "enabled": True,
             })
     return {
         "name": name[:120], "domain": "enterprise-attack",
         "versions": {"attack": attack.attack_version().split(".")[0], "layer": "4.5", "navigator": "5.1.0"},
         "description": "Detection coverage exported from FireWatch.",
+        "metadata": [{"name": "generator", "value": "FireWatch"},
+                     {"name": "schema", "value": "moosearsenal-layer/1"}],
         "techniques": techs,
         "legendItems": [{"label": k, "color": v} for k, v in _NAV_COLOR.items()],
     }

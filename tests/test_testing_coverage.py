@@ -29,7 +29,7 @@ def test_builtin_fixtures_are_well_formed():
 
 
 def test_every_technique_has_a_known_tactic():
-    known = {k for k, _ in attack.TACTICS}
+    known = {k for k, _ in attack.tactics()}
     assert all(t["tactic"] in known for t in attack.techniques().values())
 
 

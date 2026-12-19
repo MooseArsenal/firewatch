@@ -118,3 +118,14 @@ and command lines.
 - The browser keeps the session token in `sessionStorage` (cleared when the
   tab closes). A script-injection bug would expose it; the CSP and the
   text-only rendering are the defence.
+
+## The ATT&CK list is the one outbound request
+
+- FireWatch makes one kind of outbound request on its own: an https download
+  of MITRE's Enterprise ATT&CK file from `raw.githubusercontent.com`, in the
+  background, at most once a day. Redirects are refused, the download is
+  size-capped, and nothing about your rules, samples or users is sent.
+- The file is treated as untrusted: it is parsed as plain JSON and reduced to
+  ids, names and tactics, each pattern-checked and clipped. A file that fails
+  the checks is discarded and the shipped snapshot stays in use.
+- `FIREWATCH_ATTACK_OFFLINE=1` turns the download off.

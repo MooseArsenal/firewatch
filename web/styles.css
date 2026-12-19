@@ -1,5 +1,6 @@
 /* FireWatch — MooseArsenal "commander's campaign map" theme (shared with
-   SiegeTower / Bulwark / Gauntlet / Garrison). Light mode only. */
+   Siege Tower / Bulwark / Gauntlet / Garrison). Light by default; dark with
+   data-theme="dark" on <html> (see theme.js). */
 @font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-opsz-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -108,10 +109,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 22px 22px 70px; }
 .health.none { background: transparent; color: var(--text-faint); border-color: var(--border); border-style: dashed; }
 .health.none::before { display: none; }
 .sev { padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; border: 1px solid var(--border); color: var(--text-dim); background: var(--surface-2); }
-.sev.critical { background: var(--wash-red); color: var(--red); border-color: #D8A9A2; }
-.sev.high { background: var(--accent-weak); color: var(--accent-2); border-color: #DCB9A6; }
-.sev.medium { background: var(--wash-amber); color: #6f560b; border-color: #D8C89A; }
-.sev.low, .sev.informational { background: var(--wash-info); color: var(--azure); border-color: #B9CDCE; }
+/* Severity: the suite's five-step scale, the same in light and dark. */
+.sev.critical, .sev.high, .sev.medium, .sev.low, .sev.informational { color: #fff; border-color: transparent; }
+.sev.critical { background: #9C1F17; }
+.sev.high { background: #C0392B; }
+.sev.medium { background: #B9770E; }
+.sev.low { background: #1E7A46; }
+.sev.informational { background: #3E6B72; }
 .tid { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
 .verdict { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .verdict.true_positive { color: var(--red); }
@@ -219,3 +223,37 @@ pre { font-family: var(--mono); font-size: 12px; background: var(--field); borde
 .prio.covered { background: #D9EADF; color: #24573C; border-color: #A9CBB6; }
 .drawer details { border-top: 1px solid var(--border); padding: 6px 0; }
 .drawer details summary { cursor: pointer; font-family: var(--mono, monospace); font-size: 12.5px; }
+
+/* ── Dark mode: charcoal survey chart (suite palette) ─────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #12161A; --ground-2: #1B2026; --surface: #1E242B; --surface-2: #272E35; --field: #12161A;
+  --text: #EAE6DA; --text-dim: #B2B0A4; --text-faint: #7E8578;
+  --border: #333B42; --border-2: #465059;
+  --accent: #D06A4E; --accent-2: #E08A70; --accent-weak: #2C211C;
+  --azure: #5FA0AB; --brass: #C6A25A;
+  --green: #5AA37A; --amber: #D0A63A; --red: #D2564A;
+  --wash-green: #1D2E25; --wash-amber: #2E2A1E; --wash-red: #33201E; --wash-info: #1E2E38;
+  --grid-minor: rgba(234,230,218,.05); --grid-major: rgba(95,160,171,.17);
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 26px -14px rgba(0,0,0,.62);
+}
+:root[data-theme="dark"] body { background-color: #12161A; }
+:root[data-theme="dark"] .topbar { background: #1B2026; border-bottom: 1px solid var(--border); }
+:root[data-theme="dark"] .nav button[aria-current="page"] { color: #12161A; background: #EAE6DA; }
+:root[data-theme="dark"] .notice.error { border-color: #6B3A34; color: #F0B4AC; }
+:root[data-theme="dark"] .notice.ok { border-color: #35553F; color: #A9D6BA; }
+:root[data-theme="dark"] .notice.warn { border-color: #5A4E26; color: #E3CE8A; }
+:root[data-theme="dark"] .health.verified, :root[data-theme="dark"] .outcome.hit { color: #8FD0A0; border-color: #35553F; }
+:root[data-theme="dark"] .health.noisy, :root[data-theme="dark"] .outcome.noise { color: #E3CE8A; border-color: #5A4E26; }
+:root[data-theme="dark"] .health.failing, :root[data-theme="dark"] .outcome.miss { border-color: #6B3A34; }
+:root[data-theme="dark"] .outcome.benign { border-color: #2F4A55; }
+:root[data-theme="dark"] .verdict.benign_true_positive { color: #E3CE8A; }
+:root[data-theme="dark"] .cell.verified { background: #2F6B4B; border-color: #5AA37A; }
+:root[data-theme="dark"] .cell.noisy { background: #8A6D1C; color: #fff; }
+:root[data-theme="dark"] .cell.failing { background: #9C2B1B; border-color: #D2564A; }
+:root[data-theme="dark"] .kv dd.match { background: #4A3F17; }
+:root[data-theme="dark"] .scrim { background: rgba(0,0,0,.62); }
+:root[data-theme="dark"] .prio.gap { background: #33201E; color: #F0B4AC; border-color: #6B3A34; }
+:root[data-theme="dark"] .prio.related { background: #2E2A1E; color: #E3CE8A; border-color: #5A4E26; }
+:root[data-theme="dark"] .prio.covered { background: #1D2E25; color: #A9D6BA; border-color: #35553F; }
+.theme-toggle { min-width: 34px; }

@@ -4,6 +4,9 @@ import sys
 
 import pytest
 
+# Tests never fetch the live ATT&CK list: they use the snapshot in the package.
+os.environ["FIREWATCH_ATTACK_OFFLINE"] = "1"
+
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):

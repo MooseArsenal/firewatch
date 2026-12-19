@@ -214,13 +214,21 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
+## Light and dark
+
+The top bar has a light/dark switch. The choice is kept in the browser
+(`firewatch-theme`), not on the server. Colours, severity colours and fonts are
+the same across the MooseArsenal suite.
+
 ## Limits and known gaps
 
 - The coverage map places each technique under one primary tactic to keep the
   grid simple. ATT&CK lists several tactics for some techniques.
-- The technique list is the 151 techniques the bundled samples and Garrison
-  use (ATT&CK v20.1), not the whole matrix. Rules tagged with other techniques
-  still appear, under "Other".
+- The technique list is MITRE's live Enterprise ATT&CK list. FireWatch ships a
+  snapshot of it, and the server downloads the current one from MITRE's
+  GitHub repository in the background at start-up, at most once a day. Set
+  `FIREWATCH_ATTACK_OFFLINE=1` to stop that and use the snapshot only. Ids that
+  ATT&CK has replaced are counted under the id it uses now.
 - One SQLite file and an in-process rate limiter: sized for a team, one
   server process.
 - No SIEM export. Imports from Siege Tower and Gauntlet carry techniques and
