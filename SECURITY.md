@@ -64,11 +64,44 @@ and command lines.
 - The audit log records who did what and when. It does not record passwords,
   attempted usernames, rule bodies or event fields.
 
+**AI assistant (optional)**
+- Off unless the operator sets `FIREWATCH_AI_ENABLED` and `ANTHROPIC_API_KEY`
+  and installs the `ai` extra, and an admin switches it on for the
+  organization. With any of those missing, no request is made.
+- Engineers and admins only, rate limited per user (6 a minute) with a daily
+  limit per user. Failed and declined calls count against the limit.
+- The model gets no tools. It can only return text in a fixed JSON schema.
+- Sample events are attacker-influenced text. They are sent in the user turn
+  inside a tag named with a fresh random value for each request, so the data
+  cannot close the tag, and the system prompt says they are data. Newlines and
+  control characters in field values are flattened.
+- Only the samples that bear on the request are sent, capped in number and
+  size. Values shaped like credentials, and email addresses, are redacted
+  first. FireWatch usernames, the organization name and other rules are never
+  sent.
+- The reply is untrusted. The returned rule goes through the same parser, size
+  limits, regular-expression limits and time budget as a typed rule. It is
+  never saved by the server; a person loads it into the editor and saves it
+  through the normal route. Text fields are stripped of control characters,
+  clipped, and rendered as text.
+- FireWatch checks the draft in code: it runs it against the samples, and
+  reports a lost hit, added noise, or a changed technique tag.
+- The audit log records each call with the feature, model, outcome and token
+  counts, and no prompt or reply content. Errors shown to the user are
+  generic; the API key never appears in a response or the log.
+
 **Network**
 - Binds to loopback by default and refuses a non-loopback bind without TLS
   unless `FIREWATCH_ALLOW_INSECURE=1`.
 
 ## Known limits
+
+- With the AI assistant on, sample events are sent to Anthropic. Redaction
+  catches common credential shapes only. A secret written in free text with
+  no recognisable shape will pass, as will hostnames, usernames and paths.
+- A prompt-injection string in a sample could still skew a draft. It cannot
+  make FireWatch save, run or send anything, and the test result shown beside
+  the draft is computed by FireWatch, not reported by the model.
 
 - The rate limiter and session store assume one server process. Run more than
   one and each has its own limiter; put a shared limiter in front.

@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "httpx>=0.27"]
+ai = ["anthropic>=2.22,<3"]
 
 [project.scripts]
 firewatch-server = "server.__main__:main"

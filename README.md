@@ -28,7 +28,8 @@ pack of 23 rules. Two starter rules are noisy on purpose, so there is something
 to tune on day one.
 
 FireWatch only evaluates rules against stored samples. It does not connect to
-a SIEM, an endpoint or any other system.
+a SIEM, an endpoint or any other system. The one exception is the optional AI
+assistant below, which is off unless you turn it on.
 
 ## Run it
 
@@ -53,6 +54,45 @@ export FIREWATCH_ENCRYPTION_KEY=...   # keep it somewhere safe
 ```
 
 All settings are listed in [.env.example](.env.example).
+
+## AI assistant (optional, off by default)
+
+An engineer can ask Claude for two things from the rule editor:
+
+- **Draft a rule** for an ATT&CK technique, from the sample events you hold
+  for it.
+- **Suggest tuning** for the rule in the editor, from the samples it gets
+  wrong (noise, misses, broken expectations).
+
+Either way FireWatch parses the result with the same limits as a rule you
+typed, runs it against every sample, and shows the test result next to the
+draft. It warns if a tuning suggestion loses a hit, adds noise or changes the
+ATT&CK tags. Nothing is saved: you load the draft into the editor and save it
+yourself, or ignore it.
+
+It takes three switches, and stays off without all of them:
+
+```bash
+pip install -e ".[ai]"
+export FIREWATCH_AI_ENABLED=1
+export ANTHROPIC_API_KEY=...          # from the Claude Console
+```
+
+Then an admin switches it on for the organization on the Admin page.
+
+**What leaves the server when it is on:** the technique and your hint, or the
+rule text; and up to 8 (draft) or 12 (tune) sample events, with their fields,
+verdict and note. Values that look like passwords, tokens, keys or hashes, and
+email addresses, are replaced before sending. That redaction is a safety net,
+not a guarantee, so do not turn the assistant on if your samples must not
+leave your network. Each user has a daily request limit
+(`FIREWATCH_AI_DAILY_QUOTA`, 40 by default). Calls are written to the audit
+log with token counts and no content.
+
+A request that the model's safety checks decline is retried once on the model
+Anthropic recommends for that case (server-side fallback, a beta feature of
+the Claude API). The default model is `claude-opus-5-5`; change it with
+`FIREWATCH_LLM_MODEL`.
 
 ## Rule health
 
@@ -99,8 +139,8 @@ environment should be tested against samples in your own log schema.
 | Role | Can |
 |---|---|
 | Viewer | Read rules, samples and coverage; run a saved rule. |
-| Engineer | Also write, test, pin, enable and delete rules; add samples. |
-| Admin | Also manage users and read the audit log. |
+| Engineer | Also write, test, pin, enable and delete rules; add samples; use the AI assistant when it is on. |
+| Admin | Also manage users, read the audit log, and switch the AI assistant on or off. |
 
 ## Security
 
@@ -122,8 +162,9 @@ python -m pytest -q
   still appear, under "Other".
 - One SQLite file and an in-process rate limiter: sized for a team, one
   server process.
-- No SIEM export, no import from Siege Tower or Gauntlet yet, and no AI
-  assistance yet.
+- No SIEM export and no import from Siege Tower or Gauntlet yet.
+- The AI assistant has been tested against a stand-in for the Claude API, not
+  yet against the live service. Treat its first real drafts with extra care.
 
 ## License
 

@@ -472,7 +472,8 @@ async function viewRules(root) {
         h('div', { class: 'row' }, testBtn, ro ? null : saveBtn, h('div', { class: 'spacer' }),
           rule ? histBtn : null, rule && !ro ? toggleBtn : null, rule && !ro ? delBtn : null),
         h('p', { class: 'small muted', text: 'Sigma YAML. Supported: contains, startswith, endswith, all, re, cased, exists, cidr; and / or / not, 1 of, all of. Aggregations and correlations are not run here.' })),
-      out);
+      out,
+      aiPanel(ta, () => current && current.id, resultsBlock));
     if (initialRun) showRun(initialRun);
     else if (rule) {
       api('POST', `/api/rules/${rule.id}/run`).then((r) => { if (current && current.id === rule.id) showRun(r.run); })
@@ -515,6 +516,78 @@ async function viewRules(root) {
   if (arg.open) await openRule(arg.open);
   else if (arg.newFor && canEdit()) editor(null);
   else placeholder();
+}
+
+// ── AI assist (optional; drafts only, nothing is saved) ─────────
+
+const aiOn = () => canEdit() && state.ai && state.ai.configured && state.ai.org_enabled;
+
+function aiPanel(textarea, getRuleId, resultsBlock) {
+  if (!aiOn()) return null;
+  const out = h('div', { class: 'stack' });
+  const firstTag = () => {
+    const m = /attack\.(t\d{4}(?:\.\d{3})?)/i.exec(textarea.value);
+    return m && m[1].toLowerCase() !== 't0000' ? m[1].toUpperCase() : '';
+  };
+  const tech = h('input', { id: 'ai-tech', maxlength: 9, placeholder: 'T1059.001', value: firstTag() });
+  const hint = h('input', { id: 'ai-hint', maxlength: 500, placeholder: 'Optional: what to focus on' });
+  const draftBtn = h('button', { class: 'btn', type: 'button', text: 'Draft a rule' });
+  const tuneBtn = h('button', { class: 'btn', type: 'button', text: 'Suggest tuning' });
+
+  const list = (title, items) => (items && items.length
+    ? h('div', null, h('h3', { text: title }), h('ul', null, items.map((i) => h('li', { text: i })))) : null);
+
+  function show(r, kind) {
+    if (r.called === false) { fill(out, notice('ok', r.message)); return; }
+    const load = h('button', { class: 'btn primary', type: 'button', text: 'Load into editor', onclick: () => {
+      textarea.value = r.yaml; textarea.focus();
+      fill(out, notice('ok', 'Loaded into the editor. Nothing is saved until you save it.'));
+    } });
+    fill(out,
+      r.valid ? null : notice('error', `The draft is not a rule FireWatch can run: ${r.error}`),
+      (r.warnings || []).map((w) => notice('warn', w)),
+      r.summary ? h('p', { text: r.summary }) : null,
+      list('Changes', r.changes), list('Check before you rely on it', r.assumptions),
+      list('Likely false positives', r.false_positives),
+      kind === 'tune' && r.valid ? h('p', { class: 'small muted',
+        text: `Before: ${r.before.counts.hit} hits, ${r.before.counts.miss} misses, ${r.before.counts.noise} noise. `
+          + `After: ${r.run.counts.hit} hits, ${r.run.counts.miss} misses, ${r.run.counts.noise} noise.` }) : null,
+      h('pre', { text: r.yaml }),
+      h('div', { class: 'row' }, r.valid ? load : null,
+        h('span', { class: 'small muted', text: `${r.sent.samples} sample event${r.sent.samples === 1 ? '' : 's'} sent`
+          + (r.sent.redactions ? `, ${r.sent.redactions} value${r.sent.redactions === 1 ? '' : 's'} redacted` : '') + '.' })),
+      r.valid ? resultsBlock(r.run, null, () => {}) : null);
+  }
+
+  async function run(btn, kind, path, body) {
+    const label = btn.textContent;
+    draftBtn.disabled = true; tuneBtn.disabled = true; btn.textContent = 'Working\u2026';
+    fill(out, h('p', { class: 'muted', text: 'Asking the assistant. This can take a minute.' }));
+    try { show(await api('POST', path, body), kind); }
+    catch (ex) { if (ex.status !== 401) fill(out, notice('error', ex.message)); }
+    draftBtn.disabled = false; tuneBtn.disabled = false; btn.textContent = label;
+  }
+  draftBtn.addEventListener('click', () => {
+    if (!/^[Tt]\d{4}(\.\d{3})?$/.test(tech.value.trim())) {
+      fill(out, notice('error', 'Enter an ATT&CK technique such as T1059 or T1059.001.')); return;
+    }
+    if (textarea.value.trim() && !window.confirm('A draft does not change the editor until you load it. Ask for a draft?')) return;
+    run(draftBtn, 'draft', '/api/ai/draft-rule', { technique: tech.value.trim(), hint: hint.value });
+  });
+  tuneBtn.addEventListener('click', () =>
+    run(tuneBtn, 'tune', '/api/ai/tune-rule', { body: textarea.value, rule_id: getRuleId() || null }));
+
+  return h('div', { class: 'panel stack ai' },
+    h('div', { class: 'row' }, h('h2', { text: 'Assistant' }),
+      h('span', { class: 'small muted', text: 'Optional. Drafts are tested before you see them and are never saved for you.' })),
+    h('div', { class: 'form-grid' },
+      h('div', null, h('label', { for: 'ai-tech', text: 'Technique' }), tech),
+      h('div', null, h('label', { for: 'ai-hint', text: 'Hint' }), hint)),
+    h('div', { class: 'row' }, draftBtn, tuneBtn),
+    h('details', null, h('summary', { text: 'What is sent' }),
+      h('p', { class: 'small muted', text: `Draft: ${state.ai.notices.draft_rule}` }),
+      h('p', { class: 'small muted', text: `Tune: ${state.ai.notices.tune_rule}` })),
+    out);
 }
 
 function openHistory(ruleId, textarea) {
@@ -646,7 +719,9 @@ async function viewSamples(root) {
 // ── Admin ────────────────────────────────────────────────────────
 
 async function viewAdmin(root) {
-  const [users, audit] = await Promise.all([api('GET', '/api/users'), api('GET', '/api/audit')]);
+  const [users, audit, ai] = await Promise.all([
+    api('GET', '/api/users'), api('GET', '/api/audit'), api('GET', '/api/ai/status')]);
+  state.ai = ai;
   const err = h('div');
   const fail = (ex) => { if (ex.status !== 401) fill(err, notice('error', ex.message)); };
 
@@ -689,6 +764,19 @@ async function viewAdmin(root) {
           h('thead', null, h('tr', null, ['User', 'Role', 'Status', 'Last sign-in', ''].map((x) => h('th', { text: x })))),
           h('tbody', null, userRows))),
         addForm),
+      h('div', { class: 'panel stack' }, h('h2', { text: 'AI assist' }),
+        !ai.configured
+          ? h('p', { class: 'muted', text: 'Not configured on this server. To make it available, the server operator sets FIREWATCH_AI_ENABLED=1 and ANTHROPIC_API_KEY, and installs the ai extra. Nothing is sent anywhere while it is off.' })
+          : h('div', { class: 'stack' },
+            h('p', null, ai.org_enabled ? notice('warn', 'On. Engineers can ask for rule drafts and tuning suggestions.')
+              : notice('ok', 'Off. Nothing is sent to the AI service.')),
+            h('p', { class: 'small', text: `When on, an engineer's request sends sample events to Anthropic (model ${ai.model}). Draft: ${ai.notices.draft_rule} Tune: ${ai.notices.tune_rule}` }),
+            h('p', { class: 'small muted', text: `Each user may make ${ai.quota.limit} requests a day. Drafts are parsed and tested like any rule and are never saved automatically. Calls are recorded in the audit log without their content.` }),
+            h('div', null, h('button', { class: `btn${ai.org_enabled ? '' : ' primary'}`, type: 'button',
+              text: ai.org_enabled ? 'Switch off' : 'Switch on for this organization', onclick: async () => {
+                if (!ai.org_enabled && !window.confirm('Sample events may contain real log data. Allow engineers to send them to the AI service?')) return;
+                try { await api('PUT', '/api/ai/org', { enabled: !ai.org_enabled }); renderView(); } catch (ex) { fail(ex); }
+              } })))),
       h('div', { class: 'panel stack' }, h('h2', { text: 'Audit log' }),
         h('p', { class: 'small muted', text: 'The most recent 200 actions. Rule and event contents are not recorded here.' }),
         h('div', { class: 'table-wrap' }, h('table', null,
@@ -709,6 +797,7 @@ async function start() {
   if (state.user.must_change_password) { renderChangePassword(true); return; }
   try {
     state.boot = await api('GET', '/api/bootstrap');
+    state.ai = await api('GET', '/api/ai/status').catch(() => null);
     state.techniques = Object.fromEntries(state.boot.techniques.map((t) => [t.id, t]));
   } catch (ex) { if (ex.status !== 401) renderLogin(ex.message); return; }
   renderShell();
