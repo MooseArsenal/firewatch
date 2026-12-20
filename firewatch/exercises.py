@@ -16,6 +16,7 @@ import re
 import unicodedata
 from typing import Any
 
+from . import attack
 from .attack import TECHNIQUE_RE
 
 MAX_TECHNIQUES = 3_000
@@ -44,13 +45,8 @@ _SIEGE_OUTCOMES = {
     "failed": "stopped", "blocked": "stopped", "skipped": "planned", "not_started": "planned",
     "planned": "planned",
 }
-# Technique ids ATT&CK has since replaced. Siege Tower (v14) and Gauntlet (v15)
-# still export the old ones; FireWatch's table is current. Checked against the
-# redirects on attack.mitre.org, December 2026.
-ALIASES = {
-    "T1562": "T1685", "T1562.001": "T1685", "T1562.002": "T1685.001", "T1562.008": "T1685.002",
-    "T1562.004": "T1686", "T1562.007": "T1686.001", "T1070.001": "T1685.005", "T1656": "T1684.001",
-}
+SCHEMA = "moosearsenal-layer/1"
+_GENERATORS = {"siege tower": "siegetower", "siegetower": "siegetower", "gauntlet": "gauntlet"}
 _RANK = {s: i for i, s in enumerate(
     ("missed", "succeeded", "finding", "partial", "attempted", "stopped", "detected", "planned", "listed"))}
 _DETECTED_RE = re.compile(r"^\s*(\d{1,4})\s*/\s*(\d{1,4})\s+detected", re.I)
@@ -76,6 +72,11 @@ def _meta(entry: dict, key: str) -> str:
 
 
 def detect_source(layer: dict) -> str:
+    # Suite products name themselves in the layer's metadata; the checks after
+    # this are for files exported before they did.
+    named = _GENERATORS.get(_meta(layer, "generator"))
+    if named:
+        return named
     if _clean(layer.get("description"), 60).lower().startswith("exported from siege tower"):
         return "siegetower"
     if _meta(layer, "generator") == "gauntlet":
@@ -84,6 +85,9 @@ def detect_source(layer: dict) -> str:
 
 
 def _status(source: str, entry: dict) -> str:
+    result = _meta(entry, "result")  # the suite's layer contract: stated outright
+    if result in STATUSES and result != "listed":
+        return result
     if source == "siegetower":
         outcome = _meta(entry, "outcome")
         if outcome in _SIEGE_OUTCOMES:
@@ -118,9 +122,10 @@ def parse_layer(layer: Any) -> dict:
         tid = tid.strip().upper() if isinstance(tid, str) else ""
         if not TECHNIQUE_RE.match(tid):
             continue
-        item = {"technique": ALIASES.get(tid, tid), "status": _status(source, entry),
+        now = attack.current_id(tid)  # ATT&CK may have replaced the id since the export
+        item = {"technique": now, "status": _status(source, entry),
                 "note": _clean(entry.get("comment"), MAX_NOTE)}
-        if tid in ALIASES:
+        if now != tid:
             item["was"] = tid
         tid = item["technique"]
         # A layer may list a technique once per tactic: keep the most serious result.

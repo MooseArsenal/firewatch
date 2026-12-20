@@ -196,6 +196,7 @@ function renderShell() {
   fill($app(), 
     h('header', { class: 'topbar' }, brand(), nav, h('div', { class: 'spacer' }),
       h('span', { class: 'who', text: `${state.user.username} \u00b7 ${state.user.role}` }),
+      themeButton(),
       h('button', { class: 'btn sm', type: 'button', text: 'Change password', onclick: () => renderChangePassword(false) }),
       h('button', { class: 'btn sm', type: 'button', text: 'Sign out', onclick: async () => {
         try { await api('POST', '/api/auth/logout'); } catch (_) { /* signing out anyway */ }
@@ -203,6 +204,13 @@ function renderShell() {
       } })),
     $main);
   renderView();
+}
+
+function themeButton() {
+  const label = () => (window.fwTheme && window.fwTheme.current() === 'dark' ? 'Light mode' : 'Dark mode');
+  const btn = h('button', { class: 'btn sm theme-toggle', type: 'button', text: label(),
+    onclick: () => { if (window.fwTheme) { window.fwTheme.toggle(); btn.textContent = label(); } } });
+  return btn;
 }
 
 function go(view, arg) { state.view = view; state.arg = arg || null; renderShell(); }

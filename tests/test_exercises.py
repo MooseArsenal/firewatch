@@ -175,3 +175,43 @@ def test_exercise_limit(client, admin, monkeypatch):
     monkeypatch.setattr(db, "MAX_EXERCISES_PER_ORG", 2)
     codes = [client.post("/api/exercises", headers=admin, json={"layer": LAYER}).status_code for _ in range(3)]
     assert codes == [201, 201, 409]
+
+
+# ── The suite's layer contract (moosearsenal-layer/1) ────────────
+
+def test_generator_and_result_metadata_win_over_older_heuristics():
+    from firewatch import exercises
+    layer = {"name": "x", "domain": "enterprise-attack", "description": "reworded by someone",
+             "metadata": [{"name": "generator", "value": "Siege Tower"},
+                          {"name": "schema", "value": "moosearsenal-layer/1"}],
+             "techniques": [
+                 {"techniqueID": "T1105", "metadata": [{"name": "result", "value": "succeeded"}]},
+                 {"techniqueID": "T1059", "comment": "0/2 detected",
+                  "metadata": [{"name": "result", "value": "detected"}]},
+                 {"techniqueID": "T1003", "metadata": [{"name": "result", "value": "<b>nonsense</b>"}]},
+             ]}
+    out = exercises.parse_layer(layer)
+    assert out["source"] == "siegetower"
+    assert {i["technique"]: i["status"] for i in out["items"]} == {
+        "T1105": "succeeded", "T1059": "detected", "T1003": "listed"}
+
+
+def test_gauntlet_generator_with_result_needs_no_comment_parsing():
+    from firewatch import exercises
+    layer = {"domain": "enterprise-attack", "metadata": [{"name": "generator", "value": "Gauntlet"}],
+             "techniques": [{"techniqueID": "T1110", "comment": "copy changed",
+                             "metadata": [{"name": "result", "value": "missed"}]}]}
+    out = exercises.parse_layer(layer)
+    assert out["source"] == "gauntlet" and out["items"][0]["status"] == "missed"
+
+
+def test_coverage_export_follows_the_contract():
+    from firewatch import coverage
+    cov = coverage.build([{"id": "r1", "title": "t", "enabled": True, "techniques": ["T1562.001"],
+                           "health": "verified"}], [])
+    layer = coverage.navigator_layer(cov)
+    meta = {m["name"]: m["value"] for m in layer["metadata"]}
+    assert meta == {"generator": "FireWatch", "schema": "moosearsenal-layer/1"}
+    # A rule tagged with a replaced id is counted under the id ATT&CK uses now.
+    assert [(t["techniqueID"], t["metadata"]) for t in layer["techniques"]] == [
+        ("T1685", [{"name": "result", "value": "verified"}])]

@@ -18,7 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .attack import TECHNIQUE_RE, _seed
+from .attack import SEED_FILE, TECHNIQUE_RE
 
 SEQUENCE_FILE = Path(__file__).resolve().parent / "seed" / "sequences.json"
 
@@ -37,6 +37,12 @@ TIME_FIELDS = ("@timestamp", "timestamp", "UtcTime", "TimeCreated", "EventTime",
 
 class FixtureError(ValueError):
     pass
+
+
+@lru_cache(maxsize=1)
+def _seed() -> dict:
+    with SEED_FILE.open(encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 @lru_cache(maxsize=1)

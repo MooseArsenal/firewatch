@@ -32,7 +32,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from firewatch import __version__, attack, coverage, exercises as ex_mod, fixtures as fx_mod
+from firewatch import __version__, attack, attack_index, coverage, exercises as ex_mod, fixtures as fx_mod
 from firewatch.sigma import MAX_RULE_BYTES, SigmaError, parse_rule
 from firewatch.testing import run_rule, summarize
 
@@ -68,6 +68,10 @@ async def _lifespan(app: "FastAPI"):
     db.init_db()
     db.purge_expired_sessions()
     _ensure_bootstrap_admin()
+    # The technique list: use the refreshed copy beside the database if there is
+    # one, and fetch a newer one in the background. Start-up never waits on it.
+    attack_index.use_cache(Path(db._DB_PATH).resolve().parent / "attack_index.json")
+    attack_index.refresh_in_background()
     yield
 
 
@@ -340,7 +344,7 @@ def bootstrap(user: dict = Depends(auth.current_user)):
     return {
         "version": __version__,
         "attack_version": attack.attack_version(),
-        "tactics": [{"id": k, "name": v} for k, v in attack.TACTICS],
+        "tactics": [{"id": k, "name": v} for k, v in attack.tactics()],
         "techniques": list(attack.techniques().values()),
         "limits": {"rule_bytes": MAX_RULE_BYTES},
     }
