@@ -541,6 +541,15 @@ function aiPanel(textarea, getRuleId, resultsBlock) {
   const hint = h('input', { id: 'ai-hint', maxlength: 500, placeholder: 'Optional: what to focus on' });
   const draftBtn = h('button', { class: 'btn', type: 'button', text: 'Draft a rule' });
   const tuneBtn = h('button', { class: 'btn', type: 'button', text: 'Suggest tuning' });
+  const desc = h('textarea', { id: 'ai-desc', maxlength: 1500, rows: 3,
+    placeholder: 'For example: alert when a Word or Excel process starts PowerShell with an encoded command' });
+  const alertBox = h('textarea', { id: 'ai-alert', maxlength: 16000, rows: 5, spellcheck: 'false',
+    placeholder: 'Optional: paste one alert or log event, as JSON or as "Field: value" lines' });
+  const alertIs = h('select', { id: 'ai-alert-is' },
+    h('option', { value: 'attack', text: 'an attack the rule should catch' }),
+    h('option', { value: 'benign', text: 'not an attack; the rule should stay quiet' }));
+  const describeBtn = h('button', { class: 'btn primary', type: 'button', text: 'Draft and test' });
+  const buttons = [draftBtn, tuneBtn, describeBtn];
 
   const list = (title, items) => (items && items.length
     ? h('div', null, h('h3', { text: title }), h('ul', null, items.map((i) => h('li', { text: i })))) : null);
@@ -553,6 +562,8 @@ function aiPanel(textarea, getRuleId, resultsBlock) {
     } });
     fill(out,
       r.valid ? null : notice('error', `The draft is not a rule FireWatch can run: ${r.error}`),
+      r.understood ? h('p', null, h('strong', { text: 'Understood as: ' }), r.understood) : null,
+      kind === 'describe' ? pastedResult(r) : null,
       (r.warnings || []).map((w) => notice('warn', w)),
       r.summary ? h('p', { text: r.summary }) : null,
       list('Changes', r.changes), list('Check before you rely on it', r.assumptions),
@@ -562,19 +573,58 @@ function aiPanel(textarea, getRuleId, resultsBlock) {
           + `After: ${r.run.counts.hit} hits, ${r.run.counts.miss} misses, ${r.run.counts.noise} noise.` }) : null,
       h('pre', { text: r.yaml }),
       h('div', { class: 'row' }, r.valid ? load : null,
-        h('span', { class: 'small muted', text: `${r.sent.samples} sample event${r.sent.samples === 1 ? '' : 's'} sent`
+        kind === 'describe' && r.valid && r.pasted.parsed ? keepButton(r) : null,
+        h('span', { class: 'small muted', text: (kind === 'describe'
+          ? (r.sent.alert_fields ? `${r.sent.alert_fields} alert field${r.sent.alert_fields === 1 ? '' : 's'} sent`
+            : r.sent.alert_lines ? `${r.sent.alert_lines} alert line${r.sent.alert_lines === 1 ? '' : 's'} sent` : 'No alert sent')
+          : `${r.sent.samples} sample event${r.sent.samples === 1 ? '' : 's'} sent`)
           + (r.sent.redactions ? `, ${r.sent.redactions} value${r.sent.redactions === 1 ? '' : 's'} redacted` : '') + '.' })),
       r.valid ? resultsBlock(r.run, null, () => {}) : null);
   }
 
+  // How the draft did on the alert that was pasted, stated before anything else.
+  function pastedResult(r) {
+    const p = r.pasted;
+    if (!r.valid || !p.parsed || p.ok === null) return null;
+    const did = p.fired ? 'fires on' : 'stays quiet on';
+    return notice(p.ok ? 'ok' : 'error', `Tested against the alert you pasted: the draft ${did} it`
+      + (p.ok ? ', as you asked.' : `, but you asked for it to ${p.expect === 'fire' ? 'fire' : 'stay quiet'}.`)
+      + (p.events > 1 ? ` Only the first of the ${p.events} events you pasted was used.` : ''));
+  }
+
+  // Keeping the alert as a sample event is what makes the test last: from then
+  // on every run of every rule includes it. It is the engineer's choice.
+  function keepButton(r) {
+    const btn = h('button', { class: 'btn', type: 'button', text: 'Keep the alert as a sample event' });
+    btn.addEventListener('click', async () => {
+      const title = window.prompt('A name for this sample event:', 'Pasted alert');
+      if (!title || !title.trim()) return;
+      btn.disabled = true;
+      try {
+        await api('POST', '/api/fixtures', { title: title.trim().slice(0, 200), source: 'Pasted alert',
+          verdict: r.pasted.expect === 'fire' ? 'true_positive' : 'false_positive',
+          technique: (r.techniques && r.techniques[0]) || '', fields: r.pasted.fields });
+        btn.replaceWith(h('span', { class: 'small', text: 'Kept as a sample event. Every rule is now tested against it.' }));
+      } catch (ex) { btn.disabled = false; if (ex.status !== 401) fail(ex); }
+    });
+    return btn;
+  }
+
   async function run(btn, kind, path, body) {
     const label = btn.textContent;
-    draftBtn.disabled = true; tuneBtn.disabled = true; btn.textContent = 'Working\u2026';
+    buttons.forEach((b) => { b.disabled = true; }); btn.textContent = 'Working\u2026';
     fill(out, h('p', { class: 'muted', text: 'Asking the assistant. This can take a minute.' }));
     try { show(await api('POST', path, body), kind); }
     catch (ex) { if (ex.status !== 401) fill(out, notice('error', ex.message)); }
-    draftBtn.disabled = false; tuneBtn.disabled = false; btn.textContent = label;
+    buttons.forEach((b) => { b.disabled = false; }); btn.textContent = label;
   }
+  describeBtn.addEventListener('click', () => {
+    if (!desc.value.trim() && !alertBox.value.trim()) {
+      fill(out, notice('error', 'Describe what to detect, or paste an alert, or both.')); return;
+    }
+    run(describeBtn, 'describe', '/api/ai/describe-rule',
+      { description: desc.value, alert: alertBox.value, alert_is: alertIs.value });
+  });
   draftBtn.addEventListener('click', () => {
     if (!/^[Tt]\d{4}(\.\d{3})?$/.test(tech.value.trim())) {
       fill(out, notice('error', 'Enter an ATT&CK technique such as T1059 or T1059.001.')); return;
@@ -588,11 +638,20 @@ function aiPanel(textarea, getRuleId, resultsBlock) {
   return h('div', { class: 'panel stack ai' },
     h('div', { class: 'row' }, h('h2', { text: 'Assistant' }),
       h('span', { class: 'small muted', text: 'Optional. Drafts are tested before you see them and are never saved for you.' })),
+    h('h3', { text: 'Describe it, or paste an alert' }),
+    h('div', { class: 'stack describe' },
+      h('div', null, h('label', { for: 'ai-desc', text: 'What do you want to detect?' }), desc),
+      h('div', null, h('label', { for: 'ai-alert', text: 'An alert to build from' }), alertBox),
+      h('div', { class: 'row' }, h('label', { for: 'ai-alert-is', text: 'The pasted alert is' }), alertIs),
+      h('div', { class: 'row' }, describeBtn,
+        h('span', { class: 'small muted', text: 'The draft is run against your sample events, and against the alert you pasted.' }))),
+    h('h3', { text: 'Or start from a technique, or tune the rule in the editor' }),
     h('div', { class: 'form-grid' },
       h('div', null, h('label', { for: 'ai-tech', text: 'Technique' }), tech),
       h('div', null, h('label', { for: 'ai-hint', text: 'Hint' }), hint)),
     h('div', { class: 'row' }, draftBtn, tuneBtn),
     h('details', null, h('summary', { text: 'What is sent' }),
+      h('p', { class: 'small muted', text: `Describe: ${state.ai.notices.describe_rule}` }),
       h('p', { class: 'small muted', text: `Draft: ${state.ai.notices.draft_rule}` }),
       h('p', { class: 'small muted', text: `Tune: ${state.ai.notices.tune_rule}` })),
     out);
@@ -916,7 +975,7 @@ async function viewAdmin(root) {
           : h('div', { class: 'stack' },
             h('p', null, ai.org_enabled ? notice('warn', 'On. Engineers can ask for rule drafts and tuning suggestions.')
               : notice('ok', 'Off. Nothing is sent to the AI service.')),
-            h('p', { class: 'small', text: `When on, an engineer's request sends sample events to Anthropic (model ${ai.model}). Draft: ${ai.notices.draft_rule} Tune: ${ai.notices.tune_rule}` }),
+            h('p', { class: 'small', text: `When on, an engineer's request sends sample events to Anthropic (model ${ai.model}). Describe: ${ai.notices.describe_rule} Draft: ${ai.notices.draft_rule} Tune: ${ai.notices.tune_rule}` }),
             h('p', { class: 'small muted', text: `Each user may make ${ai.quota.limit} requests a day. Drafts are parsed and tested like any rule and are never saved automatically. Calls are recorded in the audit log without their content.` }),
             h('div', null, h('button', { class: `btn${ai.org_enabled ? '' : ' primary'}`, type: 'button',
               text: ai.org_enabled ? 'Switch off' : 'Switch on for this organization', onclick: async () => {

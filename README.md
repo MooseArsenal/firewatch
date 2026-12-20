@@ -57,8 +57,16 @@ All settings are listed in [.env.example](.env.example).
 
 ## AI assistant (optional, off by default)
 
-An engineer can ask Claude for two things from the rule editor:
+An engineer can ask Claude for three things from the rule editor:
 
+- **Describe it, or paste an alert.** Say what you want to detect in plain
+  words ("alert when Word starts PowerShell with an encoded command"), or
+  paste one alert or log event as JSON or as `Field: value` lines, or both.
+  FireWatch shows what the assistant understood, then tests the draft against
+  every sample you hold *and* against the alert you pasted, and says plainly
+  whether it fires on it. You say up front whether the pasted alert is an
+  attack to catch or something the rule should stay quiet on. One click keeps
+  the alert as a sample event, so every later run includes it.
 - **Draft a rule** for an ATT&CK technique, from the sample events you hold
   for it.
 - **Suggest tuning** for the rule in the editor, from the samples it gets
@@ -82,7 +90,9 @@ Then an admin switches it on for the organization on the Admin page.
 
 **What leaves the server when it is on:** the technique and your hint, or the
 rule text; and up to 8 (draft) or 12 (tune) sample events, with their fields,
-verdict and note. Values that look like passwords, tokens, keys or hashes, and
+verdict and note. For "describe it", your description, the alert you pasted
+(up to 30 fields, or 60 lines if it cannot be read as fields), and the log
+source names and field names of your samples, without their values. Values that look like passwords, tokens, keys or hashes, and
 email addresses, are replaced before sending. That redaction is a safety net,
 not a guarantee, so do not turn the assistant on if your samples must not
 leave your network. Each user has a daily request limit

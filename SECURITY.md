@@ -87,6 +87,14 @@ and command lines.
   size. Values shaped like credentials, and email addresses, are redacted
   first. FireWatch usernames, the organization name and other rules are never
   sent.
+- A pasted alert is treated like a sample event: attacker-influenced, sent
+  inside the same per-request tag, redacted, capped (16,000 characters in, 30
+  fields or 60 lines out) and flattened with depth and field limits so a
+  hostile paste cannot exhaust the parser. A field whose *name* marks it as a
+  secret (password, token, api_key) loses its value whatever the value looks
+  like. The free-text description goes in the same tag and is described to
+  the model as a goal, not as instructions. For that request the model also
+  gets the log source names and field names of the samples, never values.
 - The reply is untrusted. The returned rule goes through the same parser, size
   limits, regular-expression limits and time budget as a typed rule. It is
   never saved by the server; a person loads it into the editor and saves it
