@@ -85,7 +85,7 @@ def navigator_layer(coverage: dict, name: str = "FireWatch detection coverage") 
             })
     return {
         "name": name[:120], "domain": "enterprise-attack",
-        "versions": {"layer": "4.5", "navigator": "5.1.0"},
+        "versions": {"attack": attack.attack_version().split(".")[0], "layer": "4.5", "navigator": "5.1.0"},
         "description": "Detection coverage exported from FireWatch.",
         "techniques": techs,
         "legendItems": [{"label": k, "color": v} for k, v in _NAV_COLOR.items()],

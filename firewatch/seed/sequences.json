@@ -1,0 +1,995 @@
+{
+ "fixtures": [
+  {
+   "id": "seq-01",
+   "title": "Failed logons for 14 accounts from one address in two minutes",
+   "source": "Windows Security log (4625), domain controller",
+   "category": "identity",
+   "verdict": "true_positive",
+   "severity": "medium",
+   "technique": "T1110.003",
+   "summary": "One source tries one password against many accounts, a few seconds apart. No single event is unusual; the pattern is. This is password spraying.",
+   "events": [
+    {
+     "t": 0,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "a.reyes",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 8,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "b.okafor",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:08Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 16,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "c.lindqvist",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:16Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 24,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "d.marsh",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:24Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 32,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "e.tanaka",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:32Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 40,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "f.novak",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:40Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 48,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "g.haddad",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:48Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 56,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "h.byrne",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:56Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 64,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "i.castell",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:04Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 72,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "j.mbeki",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:12Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 80,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "k.oyelaran",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:20Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 88,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "l.fontaine",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:28Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 96,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "m.ruiz",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:36Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 104,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "n.sorensen",
+      "IpAddress": "203.0.113.77",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:44Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    }
+   ],
+   "context": [],
+   "also_techniques": []
+  },
+  {
+   "id": "seq-02",
+   "title": "Service account failing to log on 18 times from the build server",
+   "source": "Windows Security log (4625), domain controller",
+   "category": "identity",
+   "verdict": "false_positive",
+   "severity": "low",
+   "technique": "T1110.003",
+   "summary": "The svc-build password was rotated and the build server still has the old one. Many failures, but one account from one known internal host: not spraying. A rule that only counts failures per source fires on this.",
+   "events": [
+    {
+     "t": 0,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 15,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:15Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 30,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 45,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:45Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 60,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 75,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:15Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 90,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 105,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:45Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 120,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 135,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:15Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 150,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 165,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:45Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 180,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:17:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 195,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:17:15Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 210,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:17:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 225,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:17:45Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 240,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:18:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 255,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "svc-build",
+      "IpAddress": "10.20.4.31",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:18:15Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    }
+   ],
+   "context": [],
+   "also_techniques": []
+  },
+  {
+   "id": "seq-03",
+   "title": "22 failed logons for one admin account, then a success from the same address",
+   "source": "Windows Security log (4625, 4624), VPN gateway host",
+   "category": "identity",
+   "verdict": "true_positive",
+   "severity": "high",
+   "technique": "T1110.001",
+   "summary": "Many guesses at one account followed by a successful logon from the same source. The success after the failures is what makes this urgent.",
+   "events": [
+    {
+     "t": 0,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 6,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:06Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 12,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:12Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 18,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:18Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 24,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:24Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 30,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 36,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:36Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 42,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:42Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 48,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:48Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 54,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:54Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 60,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 66,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:06Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 72,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:12Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 78,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:18Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 84,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:24Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 90,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 96,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:36Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 102,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:42Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 108,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:48Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 114,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:15:54Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 120,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 126,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:06Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 140,
+     "fields": {
+      "EventID": "4624",
+      "Computer": "VPN01.corp.example",
+      "TargetUserName": "adm.keller",
+      "IpAddress": "198.51.100.23",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:16:20Z"
+     }
+    }
+   ],
+   "context": [],
+   "also_techniques": []
+  },
+  {
+   "id": "seq-04",
+   "title": "Quarterly password audit: one password tried against 12 accounts from the audit host",
+   "source": "Windows Security log (4625), domain controller",
+   "category": "identity",
+   "verdict": "benign_true_positive",
+   "severity": "low",
+   "technique": "T1110.003",
+   "summary": "The security team's scheduled weak-password audit, run from the approved audit host under change record CHG-4471. The behaviour is real spraying; it is authorised.",
+   "events": [
+    {
+     "t": 0,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "a.reyes",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:00Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 5,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "b.okafor",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:05Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 10,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "c.lindqvist",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:10Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 15,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "d.marsh",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:15Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 20,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "e.tanaka",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:20Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 25,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "f.novak",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:25Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 30,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "g.haddad",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:30Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 35,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "h.byrne",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:35Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 40,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "i.castell",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:40Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 45,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "j.mbeki",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:45Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 50,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "k.oyelaran",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:50Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    },
+    {
+     "t": 55,
+     "fields": {
+      "EventID": "4625",
+      "Computer": "DC01.corp.example",
+      "TargetUserName": "l.fontaine",
+      "IpAddress": "10.20.9.14",
+      "LogonType": "3",
+      "@timestamp": "2026-03-12T09:14:55Z",
+      "Status": "0xC000006D",
+      "SubStatus": "0xC000006A",
+      "FailureReason": "Unknown user name or bad password"
+     }
+    }
+   ],
+   "context": [],
+   "also_techniques": []
+  }
+ ]
+}

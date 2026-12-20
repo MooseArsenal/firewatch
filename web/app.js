@@ -183,7 +183,7 @@ function renderChangePassword(forced) {
 // ── Shell ────────────────────────────────────────────────────────
 
 const VIEWS = [
-  ['coverage', 'Coverage'], ['rules', 'Rules'], ['samples', 'Sample events'], ['admin', 'Admin'],
+  ['coverage', 'Coverage'], ['rules', 'Rules'], ['samples', 'Sample events'], ['exercises', 'Exercises'], ['admin', 'Admin'],
 ];
 let $main = null;
 
@@ -208,7 +208,7 @@ function renderShell() {
 function go(view, arg) { state.view = view; state.arg = arg || null; renderShell(); }
 
 function renderView() {
-  const fn = { coverage: viewCoverage, rules: viewRules, samples: viewSamples, admin: viewAdmin }[state.view];
+  const fn = { coverage: viewCoverage, rules: viewRules, samples: viewSamples, exercises: viewExercises, admin: viewAdmin }[state.view];
   fn($main).catch((ex) => { if (ex.status !== 401) fill($main, notice('error', ex.message)); });
 }
 
@@ -614,8 +614,18 @@ function openSample(id, matchedSelections) {
     body.append(h('p', { class: 'muted', text: 'Loading\u2026' }));
     try {
       const f = await api('GET', `/api/fixtures/${id}`);
-      const dl = h('dl', { class: 'kv' });
-      for (const [k, v] of Object.entries(f.fields)) dl.append(h('dt', { text: k }), h('dd', { text: v }));
+      const kv = (fields) => {
+        const dl = h('dl', { class: 'kv' });
+        for (const [k, v] of Object.entries(fields)) dl.append(h('dt', { text: k }), h('dd', { text: v }));
+        return dl;
+      };
+      const events = f.events || null;
+      const fieldsBlock = events
+        ? h('div', { class: 'stack' },
+          h('h3', { text: `${events.length} events over ${span(events[events.length - 1].t)}` }),
+          events.map((e, i) => h('details', { open: i === 0 ? '' : null },
+            h('summary', { text: `+${span(e.t)}  ${eventLabel(e.fields)}` }), kv(e.fields))))
+        : h('div', null, h('h3', { text: 'Fields' }), kv(f.fields));
       fill(body, 
         h('h3', { text: f.title }),
         h('div', { class: 'row' }, h('span', { class: `verdict ${f.verdict}`, text: VERDICT_TEXT[f.verdict] }),
@@ -623,8 +633,8 @@ function openSample(id, matchedSelections) {
           h('span', { class: 'small muted', text: `${f.category} \u00b7 ${f.builtin ? 'built in (Garrison drill)' : 'added by your team'}` })),
         f.source ? h('p', { class: 'small muted', text: f.source }) : null,
         matchedSelections && matchedSelections.length
-          ? h('p', { class: 'small', text: `Selections that matched: ${matchedSelections.join(', ')}` }) : null,
-        h('h3', { text: 'Fields' }), dl,
+          ? h('p', { class: 'small', text: `Matched: ${matchedSelections.join(', ')}` }) : null,
+        fieldsBlock,
         f.context && f.context.length ? h('div', null, h('h3', { text: 'Context the analyst had' }),
           h('ul', null, f.context.map((c) => h('li', { text: c })))) : null,
         f.summary ? h('div', null, h('h3', { text: 'Why this verdict' }), h('p', { text: f.summary })) : null,
@@ -636,6 +646,19 @@ function openSample(id, matchedSelections) {
           } }) : null);
     } catch (ex) { fill(body, notice('error', ex.message)); }
   });
+}
+
+function span(seconds) {
+  const s = Math.round(seconds);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+}
+
+function eventLabel(fields) {
+  const pick = ['EventID', 'event_id', 'eventName', 'TargetUserName', 'user', 'User', 'IpAddress', 'src_ip'];
+  const parts = pick.filter((k) => fields[k] !== undefined && fields[k] !== '').slice(0, 3).map((k) => `${k}=${fields[k]}`);
+  return parts.join('  ') || Object.keys(fields).slice(0, 2).join(', ');
 }
 
 function addSampleForm(onDone) {
@@ -659,12 +682,14 @@ function addSampleForm(onDone) {
         e.preventDefault(); clear(err);
         let fields;
         try { fields = JSON.parse(f.fields.value); } catch (_) {
-          err.append(notice('error', 'Fields must be valid JSON: one object of name/value pairs.')); return;
+          err.append(notice('error', 'Fields must be valid JSON: one object of name/value pairs, or a list of them.')); return;
         }
+        const many = Array.isArray(fields);
         btn.disabled = true;
         try {
           await api('POST', '/api/fixtures', { title: f.title.value, source: f.source.value, category: f.category.value,
-            verdict: f.verdict.value, technique: f.technique.value, summary: f.summary.value, fields });
+            verdict: f.verdict.value, technique: f.technique.value, summary: f.summary.value,
+            ...(many ? { events: fields } : { fields }) });
           close(); onDone();
         } catch (ex) { err.append(notice('error', ex.message)); btn.disabled = false; }
       } },
@@ -673,7 +698,8 @@ function addSampleForm(onDone) {
         h('div', null, h('label', { for: 's-tech', text: 'ATT&CK technique' }), f.technique),
         h('div', null, h('label', { for: 's-cat', text: 'Category' }), f.category),
         h('div', null, h('label', { for: 's-source', text: 'Log source' }), f.source),
-        h('div', { class: 'full' }, h('label', { for: 's-fields', text: 'Fields (JSON object, flat)' }), f.fields),
+        h('div', { class: 'full' }, h('label', { for: 's-fields', text: 'Fields (JSON object, flat)' }), f.fields,
+          h('p', { class: 'small muted', text: 'For a pattern across several events (a password spray, a burst of failures), paste a JSON list of events instead. Each needs a time: a timestamp field such as "@timestamp", or "_offset" in seconds.' })),
         h('div', { class: 'full' }, h('label', { for: 's-sum', text: 'Why this verdict (optional)' }), f.summary),
         h('div', { class: 'full' }, btn)));
     f.title.focus();
@@ -690,7 +716,8 @@ async function viewSamples(root) {
       (!q || `${f.title} ${f.technique} ${f.source}`.toLowerCase().includes(q)));
     count.textContent = `${shown.length} of ${all.length}`;
     fill(tbody, shown.map((f) => h('tr', null,
-      h('td', null, h('button', { class: 'btn link', type: 'button', text: f.title, onclick: () => openSample(f.id) })),
+      h('td', null, h('button', { class: 'btn link', type: 'button', text: f.title, onclick: () => openSample(f.id) }),
+        f.events > 1 ? h('span', { class: 'small muted', text: `  ${f.events} events` }) : null),
       h('td', null, h('span', { class: `verdict ${f.verdict}`, text: VERDICT_TEXT[f.verdict] })),
       h('td', null, f.technique ? tid(f.technique) : ''),
       h('td', { text: f.category }),
@@ -714,6 +741,117 @@ async function viewSamples(root) {
         tbody))));
   search.classList.add('spacer');
   draw();
+}
+
+// ── Exercises (imported from Siege Tower, Gauntlet or any Navigator layer) ──
+
+const SOURCE_TEXT = { siegetower: 'Siege Tower engagement', gauntlet: 'Gauntlet session', navigator: 'ATT&CK Navigator layer' };
+const STATUS_TEXT = {
+  succeeded: 'Attack succeeded', attempted: 'Attempted', stopped: 'Failed or blocked', planned: 'Planned, not run',
+  finding: 'Named in a finding', missed: 'Not detected', partial: 'Detected some of the time', detected: 'Detected',
+  listed: 'Listed',
+};
+const PRIORITY_TEXT = { gap: 'Fix first', related: 'Check related rule', open: 'No verified rule', covered: 'Covered' };
+
+function importExerciseForm(onDone) {
+  drawer('Import an exercise', (body, close) => {
+    const err = h('div');
+    const name = h('input', { id: 'x-name', maxlength: 200, placeholder: 'Leave empty to use the name in the file' });
+    const file = h('input', { id: 'x-file', type: 'file', accept: '.json,application/json', required: true });
+    const btn = h('button', { class: 'btn primary', type: 'submit', text: 'Import' });
+    body.append(
+      h('p', { text: 'Choose an ATT&CK Navigator layer (a .json file). In Siege Tower, open the engagement and use "ATT&CK layer". In Gauntlet, download the session\u2019s ATT&CK layer.' }),
+      h('p', { class: 'small muted', text: 'Only technique IDs, each technique\u2019s result and its comment are kept. The file is read in your browser and sent to this FireWatch server only.' }),
+      err,
+      h('form', { class: 'stack', onsubmit: async (e) => {
+        e.preventDefault(); clear(err);
+        const f = file.files[0];
+        if (!f) return;
+        if (f.size > 200000) { err.append(notice('error', 'That file is too large to be a Navigator layer (200 kB at most).')); return; }
+        let layer;
+        try { layer = JSON.parse(await f.text()); } catch (_) {
+          err.append(notice('error', 'That file is not valid JSON.')); return;
+        }
+        btn.disabled = true;
+        try {
+          const made = await api('POST', '/api/exercises', { name: name.value, layer });
+          close(); onDone(made.id);
+        } catch (ex) { err.append(notice('error', ex.message)); btn.disabled = false; }
+      } },
+        h('div', null, h('label', { for: 'x-file', text: 'Layer file' }), file),
+        h('div', null, h('label', { for: 'x-name', text: 'Name (optional)' }), name),
+        h('div', null, btn)));
+    file.focus();
+  });
+}
+
+async function viewExercises(root) {
+  const arg = state.arg || {}; state.arg = null;
+  const list = await api('GET', '/api/exercises');
+  const detail = h('div', { class: 'stack' });
+  const side = h('div', { class: 'panel stack' });
+  let current = arg.open || (list[0] && list[0].id) || null;
+
+  async function show(id) {
+    current = id; drawSide();
+    fill(detail, h('p', { class: 'muted', text: 'Loading\u2026' }));
+    try {
+      const x = await api('GET', `/api/exercises/${id}`);
+      const stat = (n, label, cls) => h('div', { class: `stat ${cls}` }, h('b', { text: String(n) }), h('span', { text: label }));
+      fill(detail,
+        h('div', { class: 'panel stack' },
+          h('div', { class: 'row' }, h('h2', { text: x.name }), h('div', { class: 'spacer' }),
+            canEdit() ? h('button', { class: 'btn sm danger', type: 'button', text: 'Delete', onclick: async () => {
+              if (!window.confirm('Delete this imported exercise? Rules and samples are not affected.')) return;
+              try { await api('DELETE', `/api/exercises/${id}`); renderView(); } catch (ex) { detail.prepend(notice('error', ex.message)); }
+            } }) : null),
+          h('p', { class: 'small muted', text: `${SOURCE_TEXT[x.source]} \u00b7 imported ${when(x.created_at)} \u00b7 ${x.technique_count} techniques` }),
+          h('div', { class: 'stats' },
+            stat(x.counts.gap, 'to fix first: got through or went unseen, and no verified rule', 'failing'),
+            stat(x.counts.related, 'with a verified rule for a related technique only', 'noisy'),
+            stat(x.counts.open, 'others with no verified rule', 'unproven'),
+            stat(x.counts.covered, 'covered by a verified rule', 'verified'))),
+        h('div', { class: 'panel stack' },
+          h('div', { class: 'table-wrap' }, h('table', null,
+            h('thead', null, h('tr', null, ['Priority', 'Technique', 'In the exercise', 'FireWatch coverage', ''].map((t) => h('th', { text: t })))),
+            h('tbody', null, x.rows.map((r) => h('tr', null,
+              h('td', null, h('span', { class: `prio ${r.priority}`, text: PRIORITY_TEXT[r.priority] })),
+              h('td', null, tid(r.technique), h('span', { class: 'small', text: ` ${r.name}` }),
+                r.was ? h('div', { class: 'small muted', text: `${r.was} in the file; ATT&CK now calls it ${r.technique}` }) : null),
+              h('td', null, h('span', { text: STATUS_TEXT[r.status] }),
+                r.note ? h('div', { class: 'small muted', text: r.note }) : null),
+              h('td', null, r.state === 'none' ? h('span', { class: 'muted', text: 'No rule' }) : healthChip(r.state),
+                h('div', { class: 'small muted', text: r.samples ? `${r.samples} attack sample${r.samples === 1 ? '' : 's'}` : 'No attack sample to test against' })),
+              h('td', null,
+                r.rules.map((rule) => h('div', null, h('button', { class: 'btn link', type: 'button', text: rule.title,
+                  onclick: () => go('rules', { open: rule.id }) }))),
+                r.related ? h('div', { class: 'small' }, h('span', { class: 'muted', text: `Verified for ${r.related.technique}: ` }),
+                  r.related.rules.filter((rule) => rule.health === 'verified').map((rule) => h('button', { class: 'btn link', type: 'button', text: rule.title,
+                    onclick: () => go('rules', { open: rule.id }) }))) : null,
+                !r.rules.length && canEdit() ? h('button', { class: 'btn sm', type: 'button', text: 'Write a rule',
+                  onclick: () => go('rules', { newFor: r.technique }) }) : null))))))));
+    } catch (ex) { fill(detail, notice('error', ex.message)); }
+  }
+
+  function drawSide() {
+    fill(side,
+      list.length ? list.map((e) => h('button', { class: 'item', type: 'button', 'aria-current': e.id === current ? 'true' : null,
+        onclick: () => show(e.id) },
+        h('div', { class: 't', text: e.name }),
+        h('div', { class: 'm' }, h('span', { class: 'small muted', text: `${SOURCE_TEXT[e.source]} \u00b7 ${e.technique_count} techniques` }))))
+        : h('p', { class: 'muted', text: 'Nothing imported yet.' }));
+  }
+
+  fill(root,
+    pageHead('Exercises',
+      'What a red team or a tabletop actually did, set against your coverage. Import the ATT&CK layer from a Siege Tower engagement or a Gauntlet session.',
+      canEdit() ? h('button', { class: 'btn primary', type: 'button', text: 'Import an exercise',
+        onclick: () => importExerciseForm((id) => go('exercises', { open: id })) }) : null),
+    h('div', { class: 'split' }, side, detail));
+  drawSide();
+  if (current) await show(current);
+  else fill(detail, h('div', { class: 'panel' }, h('p', { class: 'muted',
+    text: 'After a red-team engagement or an exercise, import its ATT&CK layer here to see which of the techniques used you can already detect, and which to write rules for first.' })));
 }
 
 // ── Admin ────────────────────────────────────────────────────────

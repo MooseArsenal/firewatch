@@ -167,8 +167,8 @@ def test_techniques_come_from_tags():
     (rule("  s:\n    A: '1'\n  condition: s\n", "level: urgent\n"), "level must be"),
     (rule("  s:\n    A: '1'\n  condition: s\n", "status: done\n"), "status must be"),
     ("title: a\ndetection: {s: {A: 1}, condition: s}\n---\ntitle: b\ndetection: {s: {A: 1}, condition: s}\n",
-     "exactly one"),
-    ("title: t\ncorrelation: {type: event_count}\ndetection: {s: {A: 1}, condition: s}\n", "correlation"),
+     "several documents"),
+    ("title: t\ncorrelation: {type: event_count}\ndetection: {s: {A: 1}, condition: s}\n", "same file"),
     ("title: [unclosed\n", "not valid YAML"),
 ])
 def test_bad_rules_are_rejected_with_a_reason(text, needle):

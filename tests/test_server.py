@@ -219,7 +219,7 @@ def test_orgs_cannot_see_or_touch_each_other(client, admin):
                       json={"fixture_id": fid, "expect": "fire"}).status_code == 404
     # ...and it is not used when the other org tests rules.
     run = client.post(f"/api/rules/{mine_other}/run", headers=other).json()["run"]
-    assert fid not in [r["fixture_id"] for r in run["results"]] and run["tested"] == 105
+    assert fid not in [r["fixture_id"] for r in run["results"]] and run["tested"] == 109
     assert client.get("/api/users", headers=other).json()[0]["username"] == "other-admin"
     assert len(client.get("/api/users", headers=other).json()) == 1
     assert all(a["actor"] != "admin" for a in client.get("/api/audit", headers=other).json())
@@ -230,7 +230,7 @@ def test_orgs_cannot_see_or_touch_each_other(client, admin):
 
 def test_new_org_from_bootstrap_gets_starter_pack(client, admin):
     rules = client.get("/api/rules", headers=admin).json()
-    assert len(rules) == 23 and all(r["health"] for r in rules)
+    assert len(rules) == 25 and all(r["health"] for r in rules)
     assert "body" not in rules[0]
 
 
@@ -318,7 +318,7 @@ def test_run_all_retests_everything(client, admin):
         "title": "x", "verdict": "true_positive", "technique": "T1105", "fields": {"a": "1"}})
     assert all(r["health"] is None for r in client.get("/api/rules", headers=admin).json())
     r = client.post("/api/rules/run-all", headers=admin).json()
-    assert r == {"tested": 23, "errors": [], "skipped": 0}
+    assert r == {"tested": 25, "errors": [], "skipped": 0}
     assert all(r["health"] for r in client.get("/api/rules", headers=admin).json())
 
 
@@ -331,7 +331,7 @@ def test_rule_tests_are_rate_limited_per_user(client, admin):
 # ── sample events ────────────────────────────────────────────────
 
 def test_custom_sample_lifecycle(client, admin):
-    assert len(client.get("/api/fixtures", headers=admin).json()) == 105
+    assert len(client.get("/api/fixtures", headers=admin).json()) == 109
     body = {"title": "Certutil FP: patch script", "source": "Sysmon 1", "category": "endpoint",
             "verdict": "false_positive", "technique": "t1105", "summary": "WSUS helper",
             "fields": {"Image": "C:\\Windows\\System32\\certutil.exe",
@@ -344,7 +344,7 @@ def test_custom_sample_lifecycle(client, admin):
     assert got["fields"]["n"] == "5" and got["builtin"] is False and got["summary"] == "WSUS helper"
 
     run = client.post("/api/rules/validate", headers=admin, json={"body": RULE}).json()["run"]
-    assert run["tested"] == 106 and run["health"] == "noisy"
+    assert run["tested"] == 110 and run["health"] == "noisy"
     assert {"fixture_id": fid, "outcome": "noise"}.items() <= [
         r for r in run["results"] if r["fixture_id"] == fid][0].items()
 
@@ -373,16 +373,16 @@ def test_get_builtin_sample(client, admin):
 
 def test_coverage_and_navigator(client, admin):
     cov = client.get("/api/coverage", headers=admin).json()
-    assert cov["rules"] == {"total": 23, "enabled": 23, "untested": 0}
-    assert cov["totals"]["verified"] == 21 and cov["totals"]["noisy"] == 1
+    assert cov["rules"] == {"total": 25, "enabled": 25, "untested": 0}
+    assert cov["totals"]["verified"] == 23 and cov["totals"]["noisy"] == 1
     assert sum(cov["totals"].values()) == cov["technique_count"]
     rid = [r for r in client.get("/api/rules", headers=admin).json()
            if r["techniques"] == ["T1105"]][0]["id"]
     client.patch(f"/api/rules/{rid}", headers=admin, json={"enabled": False})
     cov = client.get("/api/coverage", headers=admin).json()
-    assert cov["totals"]["verified"] == 20 and "T1105" in [g["id"] for g in cov["gaps"]]
+    assert cov["totals"]["verified"] == 22 and "T1105" in [g["id"] for g in cov["gaps"]]
     layer = client.get("/api/coverage/navigator", headers=admin).json()
-    assert len(layer["techniques"]) == 21
+    assert len(layer["techniques"]) == 23
 
 
 # ── hardening ────────────────────────────────────────────────────

@@ -1,0 +1,50 @@
+title: Failed logon
+name: failed_logon
+id: 5a0e7d13-62c9-4b1f-a3d8-0c4e9b7f2a66
+status: stable
+description: A failed Windows logon (4625).
+author: FireWatch starter pack
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+level: informational
+---
+title: Successful logon
+name: successful_logon
+id: 7c41f9b8-0d35-4e6a-b2c7-918e3a5d4f02
+status: stable
+description: A successful Windows logon (4624).
+author: FireWatch starter pack
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+  condition: selection
+level: informational
+---
+title: Logon failures followed by a success for the same account and source
+id: c6e2a7f1-3b94-4d08-9f5c-2e7b1d0a8c43
+status: test
+description: A failed logon and then a successful one for the same account from the same address within ten minutes. It also fires on a single mistyped password; add a sample of that and tune it by counting the failures first.
+author: FireWatch starter pack
+tags:
+  - attack.credential_access
+  - attack.t1110.001
+correlation:
+  type: temporal_ordered
+  rules:
+    - failed_logon
+    - successful_logon
+  group-by:
+    - TargetUserName
+    - IpAddress
+  timespan: 10m
+falsepositives:
+  - Anyone who mistypes a password once
+level: medium

@@ -21,10 +21,17 @@ from __future__ import annotations
 import time
 from typing import Iterable
 
-from .sigma import Rule, SigmaError, evaluate
+from .sigma import Rule, SigmaError, evaluate_sequence
 
 HEALTH_ORDER = ("verified", "noisy", "failing", "unproven")
 RUN_BUDGET_SECONDS = 5.0
+
+
+def events_of(fx: dict) -> list[tuple[float, dict]]:
+    """A sample as a list of (seconds, fields). Most samples are one event."""
+    if fx.get("events"):
+        return [(e["t"], e["fields"]) for e in fx["events"]]
+    return [(0.0, fx["fields"])]
 
 
 def run_rule(rule: Rule, fixtures: Iterable[dict], pins: dict[str, str] | None = None,
@@ -45,7 +52,7 @@ def run_rule(rule: Rule, fixtures: Iterable[dict], pins: dict[str, str] | None =
                              "expressions or value lists")
         tested += 1
         seen.add(fx["id"])
-        fired, matched = evaluate(rule, fx["fields"])
+        fired, matched = evaluate_sequence(rule, events_of(fx))
         fx_techniques = {fx["technique"], *fx.get("also_techniques", [])} - {""}
         relevant = bool(wanted & fx_techniques)
         outcome = None

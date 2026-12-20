@@ -210,3 +210,12 @@ pre { font-family: var(--mono); font-size: 12px; background: var(--field); borde
 .ai ul { margin: 4px 0 0; padding-left: 20px; }
 .ai details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
 .ai details p { margin: 6px 0 0; }
+
+/* exercises */
+.prio { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--border); }
+.prio.gap { background: #F6DAD3; color: #7A1E12; border-color: #D9A396; }
+.prio.related { background: #F4E8C4; color: #6B5206; border-color: #D8C485; }
+.prio.open { background: var(--surface-2); color: var(--text-dim); }
+.prio.covered { background: #D9EADF; color: #24573C; border-color: #A9CBB6; }
+.drawer details { border-top: 1px solid var(--border); padding: 6px 0; }
+.drawer details summary { cursor: pointer; font-family: var(--mono, monospace); font-size: 12.5px; }
