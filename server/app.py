@@ -645,6 +645,12 @@ class AiDraftIn(BaseModel):
     hint: str = Field(default="", max_length=ai_assist.MAX_HINT_CHARS)
 
 
+class AiDescribeIn(BaseModel):
+    description: str = Field(default="", max_length=ai_assist.MAX_DESCRIPTION_CHARS)
+    alert: str = Field(default="", max_length=ai_assist.MAX_ALERT_CHARS)
+    alert_is: Literal["attack", "benign"] = "attack"
+
+
 class AiTuneIn(RuleBodyIn):
     rule_id: str | None = Field(default=None, max_length=64)
 
@@ -718,6 +724,20 @@ def ai_draft_rule(body: AiDraftIn, request: Request, user: dict = Depends(requir
     samples = _all_fixtures(user["org_id"])
     return _ai_run(request, user, "draft_rule", technique,
                    lambda: ai_assist.draft_rule(technique, body.hint, samples))
+
+
+@app.post("/api/ai/describe-rule")
+def ai_describe_rule(body: AiDescribeIn, request: Request, user: dict = Depends(require_engineer)):
+    """Draft a rule from a plain-English description and/or one pasted alert,
+    then test it against the samples and against that alert."""
+    _ai_gate(user)
+    if not (body.description.strip() or body.alert.strip()):
+        raise HTTPException(status_code=422,
+                            detail="Describe what to detect, or paste an alert, or both")
+    samples = _all_fixtures(user["org_id"])
+    return _ai_run(request, user, "describe_rule", None,
+                   lambda: ai_assist.describe_rule(body.description, body.alert,
+                                                   body.alert_is, samples))
 
 
 @app.post("/api/ai/tune-rule")
