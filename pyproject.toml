@@ -12,7 +12,7 @@ license = { text = "MIT" }
 authors = [{ name = "MooseArsenal / FireWatch" }]
 keywords = ["detection-engineering", "sigma", "mitre-attack", "soc", "blue-team"]
 dependencies = [
-    "fastapi>=0.115",
+    "fastapi>=0.162.5",
     "uvicorn[standard]>=0.29",
     "pyyaml>=6.0.2",
     "regex>=2024.11.6",
