@@ -15,7 +15,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.29",
     "pyyaml>=6.0.2",
-    "regex>=2024.11.6",
+    "regex>=2026.9.29",
     "cryptography>=44.0.1",
 ]
 
