@@ -33,7 +33,7 @@ assistant below, which is off unless you turn it on.
 
 ## Run it
 
-Python 3.10 or newer.
+Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
@@ -223,6 +223,17 @@ See [SECURITY.md](SECURITY.md) for the design and how to report a problem.
 pip install -e ".[dev]"
 python -m pytest -q
 ```
+
+CI installs the exact versions in `requirements.lock.txt` and checks every
+download against its recorded hash. To get the same set locally:
+
+```bash
+python -m pip install --require-hashes -r requirements.lock.txt
+python -m pip install --no-deps -e .
+```
+
+The header of that file says how to regenerate it after changing
+`pyproject.toml`.
 
 ## Light and dark
 

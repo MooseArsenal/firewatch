@@ -7,7 +7,7 @@ name = "firewatch"
 version = "0.1.0"
 description = "Detection-as-code workbench: write Sigma rules, test them against sample events, and see ATT&CK coverage."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "MooseArsenal / FireWatch" }]
 keywords = ["detection-engineering", "sigma", "mitre-attack", "soc", "blue-team"]
@@ -20,7 +20,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "httpx>=0.27"]
+# setuptools is here so the locked install can build this package without
+# fetching an unpinned build tool.
+dev = ["pytest>=8.0", "httpx>=0.27", "setuptools>=77"]
 ai = ["anthropic>=2.22,<3"]
 
 [project.scripts]
