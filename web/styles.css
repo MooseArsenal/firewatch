@@ -261,3 +261,9 @@ pre { font-family: var(--mono); font-size: 12px; background: var(--field); borde
 :root[data-theme="dark"] .prio.related { background: #2E2A1E; color: #E3CE8A; border-color: #5A4E26; }
 :root[data-theme="dark"] .prio.covered { background: #1D2E25; color: #A9D6BA; border-color: #35553F; }
 .theme-toggle { min-width: 34px; }
+
+/* First-run cue: where to begin. Hidden for good once dismissed. */
+.start-here { border-left: 4px solid var(--accent); }
+.start-here h2 { margin: 0 0 4px; }
+.start-here ol { margin: 8px 0 10px; padding-left: 20px; display: grid; gap: 8px; }
+.start-here li > span { display: block; }
