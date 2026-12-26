@@ -242,6 +242,39 @@ function drawer(title, build) {
   return close;
 }
 
+// ── First-run cue ────────────────────────────────────────────────
+// A short "start here" panel on the Coverage page. It is only a pointer to
+// three real places in the product; dismissing it is remembered in this
+// browser and nothing is sent to the server.
+const START_KEY = 'firewatch-start-hidden';
+function startHidden() { try { return localStorage.getItem(START_KEY) === '1'; } catch (_) { return false; } }
+function startHere(cov) {
+  if (startHidden()) return null;
+  const withRule = cov.tactics.flatMap((t) => t.techniques).find((c) => c.state === 'verified' && c.rules.length);
+  const gap = cov.gaps[0];
+  const step = (label, text, onclick) => h('li', null,
+    h('button', { class: 'btn link', type: 'button', text: label, onclick }), h('span', { class: 'small muted', text }));
+  const panel = h('section', { class: 'panel start-here', 'aria-label': 'Start here' },
+    h('div', { class: 'row' }, h('h2', { text: 'New to FireWatch? Start here' }), h('div', { class: 'spacer' }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Hide this', onclick: () => {
+        try { localStorage.setItem(START_KEY, '1'); } catch (_) { /* hidden for this page view only */ }
+        panel.remove();
+      } })),
+    h('p', { class: 'small muted', text: 'FireWatch tests each detection rule against recorded events and only counts a technique as covered when a rule really fires on it.' }),
+    h('ol', null,
+      step(withRule ? `Open a proven rule (${withRule.id})` : 'Open the rules',
+        'See the rule, the events it matched and the ones it correctly ignored.',
+        () => go('rules', withRule ? { open: withRule.rules[0].id } : null)),
+      step('Look at the sample events', 'These are the recorded attacks and normal activity every rule is tested against.',
+        () => go('samples')),
+      gap && canEdit()
+        ? step(`Close a gap (${gap.id})`, `A sample of ${gap.name} exists and no verified rule catches it. Write one and test it.`,
+          () => go('rules', { newFor: gap.id }))
+        : step('Read the map below', 'Green is proven by a test. Select any technique to see its rules and samples.',
+          () => { const m = document.querySelector('.cov-grid'); if (m) m.scrollIntoView({ behavior: 'smooth' }); })));
+  return panel;
+}
+
 // ── Coverage ─────────────────────────────────────────────────────
 
 async function viewCoverage(root) {
@@ -322,6 +355,7 @@ async function viewCoverage(root) {
     pageHead('Coverage',
       `ATT&CK v${cov.attack_version}, ${total} techniques. A technique counts as covered only when a rule fires on a real sample of it.`,
       exportBtn),
+    startHere(cov),
     cov.rules.untested ? notice('warn', `${cov.rules.untested} rule${cov.rules.untested === 1 ? ' has' : 's have'} changed inputs since the last test. Re-test all from the Rules page.`) : null,
     stats, meter,
     h('div', { class: 'cov-grid' }, map, h('div', { class: 'side' }, detail, gaps)));
